@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView, AnimatePresence } from 'framer-motion';
+import dynamic from 'next/dynamic';
+import { motion, useInView } from 'framer-motion';
 import {
   Download,
   Eye,
@@ -9,16 +10,19 @@ import {
   Clock,
   TrendingUp,
   AlertCircle,
-  X,
   Loader2,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+
+// ─── Dynamically import PDF viewer with SSR disabled ──────────────
+// react-pdf uses browser APIs (DOMMatrix) that don't exist on the server
+const PDFViewerModal = dynamic(
+  () => import('@/components/portfolio/PDFViewerModal'),
+  { ssr: false }
+);
 
 // ─── Types ────────────────────────────────────────────────────────
 interface CVData {
@@ -72,157 +76,6 @@ function CVSkeleton() {
   );
 }
 
-// ─── PDF Viewer Modal ─────────────────────────────────────────────
-function PDFViewerModal({
-  isOpen,
-  onClose,
-  cvData,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  cvData: CVData | null;
-}) {
-  const [zoom, setZoom] = useState(100);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  // Close on Escape key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen || !cvData) return null;
-
-  const pdfUrl = `/uploads/cv/${cvData.filename}`;
-
-  const handleZoomIn = () => setZoom((prev) => Math.min(prev + 25, 200));
-  const handleZoomOut = () => setZoom((prev) => Math.max(prev - 25, 50));
-  const handleResetZoom = () => setZoom(100);
-
-  return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] flex flex-col bg-black/90 backdrop-blur-sm"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-background/95 border-b border-border/50">
-          <div className="flex items-center gap-3">
-            <FileText className="h-5 w-5 text-[#FF7A00]" />
-            <div>
-              <h3 className="font-semibold text-foreground text-sm sm:text-base truncate max-w-[200px] sm:max-w-none">
-                {cvData.originalName}
-              </h3>
-              <p className="text-xs text-muted-foreground">v{cvData.version}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Zoom controls */}
-            <div className="hidden sm:flex items-center gap-1 bg-muted/50 rounded-lg px-2 py-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={handleZoomOut}
-                disabled={zoom <= 50}
-              >
-                <ZoomOut className="h-4 w-4" />
-              </Button>
-              <button
-                onClick={handleResetZoom}
-                className="text-xs font-medium text-foreground px-2 min-w-[50px] text-center"
-              >
-                {zoom}%
-              </button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={handleZoomIn}
-                disabled={zoom >= 200}
-              >
-                <ZoomIn className="h-4 w-4" />
-              </Button>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => {
-                /* fullscreen not needed for iframe */
-              }}
-            >
-              <Maximize2 className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={onClose}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* PDF Content */}
-        <div className="flex-1 overflow-auto flex items-start justify-center p-4">
-          <div
-            style={{
-              transform: `scale(${zoom / 100})`,
-              transformOrigin: 'top center',
-              transition: 'transform 0.2s ease',
-            }}
-          >
-            <iframe
-              ref={iframeRef}
-              src={pdfUrl}
-              className="bg-white rounded-lg shadow-2xl"
-              style={{
-                width: '792px',
-                height: '1122px',
-                border: 'none',
-              }}
-              title={cvData.originalName}
-            />
-          </div>
-        </div>
-
-        {/* Footer with download button */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-background/95 border-t border-border/50">
-          <p className="text-xs text-muted-foreground">
-            {cvData.downloadCount} {cvData.downloadCount === 1 ? 'download' : 'downloads'} to date
-          </p>
-          <Button
-            onClick={async () => {
-              const link = document.createElement('a');
-              link.href = `/api/cv/download/${cvData.id}`;
-              link.download = cvData.originalName;
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-              toast.success('CV download started!');
-            }}
-            className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2"
-          >
-            <Download className="h-4 w-4" />
-            Download PDF
-          </Button>
-        </div>
-      </motion.div>
-    </AnimatePresence>
-  );
-}
-
 // ─── Main CV Section ──────────────────────────────────────────────
 export default function CVSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -232,6 +85,7 @@ export default function CVSection() {
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [showViewer, setShowViewer] = useState(false);
+  const [viewerKey, setViewerKey] = useState(0);
 
   useEffect(() => {
     async function fetchCV() {
@@ -256,7 +110,6 @@ export default function CVSection() {
     if (!cvData) return;
     setDownloading(true);
     try {
-      // Use the download API endpoint which increments count + forces download
       const link = document.createElement('a');
       link.href = `/api/cv/download/${cvData.id}`;
       link.download = cvData.originalName;
@@ -264,7 +117,6 @@ export default function CVSection() {
       link.click();
       document.body.removeChild(link);
       toast.success('CV download started!');
-      // Update local download count after a brief delay for the API to process
       setTimeout(async () => {
         const res = await fetch('/api/cv');
         if (res.ok) {
@@ -283,6 +135,7 @@ export default function CVSection() {
 
   const handleView = () => {
     if (!cvData) return;
+    setViewerKey((prev) => prev + 1);
     setShowViewer(true);
   };
 
@@ -392,16 +245,11 @@ export default function CVSection() {
                     >
                       <Button
                         size="lg"
-                        onClick={handleDownload}
-                        disabled={downloading}
+                        onClick={handleView}
                         className="w-full bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white font-semibold shadow-lg shadow-[#FF7A00]/25 gap-2 h-12"
                       >
-                        {downloading ? (
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                        ) : (
-                          <Download className="h-5 w-5" />
-                        )}
-                        {downloading ? 'Downloading...' : 'Download CV'}
+                        <Eye className="h-5 w-5" />
+                        View CV
                       </Button>
                     </motion.div>
 
@@ -413,11 +261,16 @@ export default function CVSection() {
                       <Button
                         size="lg"
                         variant="outline"
-                        onClick={handleView}
+                        onClick={handleDownload}
+                        disabled={downloading}
                         className="w-full border-[#FF7A00]/40 text-[#FF7A00] hover:bg-[#FF7A00]/10 hover:border-[#FF7A00] font-semibold gap-2 h-12 bg-transparent"
                       >
-                        <Eye className="h-5 w-5" />
-                        View CV
+                        {downloading ? (
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                        ) : (
+                          <Download className="h-5 w-5" />
+                        )}
+                        {downloading ? 'Downloading...' : 'Download CV'}
                       </Button>
                     </motion.div>
                   </div>
@@ -505,8 +358,9 @@ export default function CVSection() {
         </div>
       </section>
 
-      {/* PDF Viewer Modal */}
+      {/* PDF Viewer Modal (dynamically loaded, no SSR) */}
       <PDFViewerModal
+        key={viewerKey}
         isOpen={showViewer}
         onClose={() => setShowViewer(false)}
         cvData={cvData}

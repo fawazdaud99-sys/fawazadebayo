@@ -101,3 +101,28 @@ Stage Summary:
 - CV successfully uploaded and accessible on the portfolio
 - Admin panel upload limit increased from 10MB to 50MB for future uploads
 - CV record: filename=dauda-fawaz-adebayo-cv.pdf, originalName=Dauda Fawaz Adebayo, cv.pdf, version=1.0
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Implement inline PDF viewing so users can view CV without downloading
+
+Work Log:
+- Installed react-pdf library (v10.4.1) for client-side PDF rendering
+- Created PDFViewerModal.tsx as a separate component using react-pdf's Document/Page components
+- Renders PDF pages as canvas elements using pdf.js under the hood (not iframe)
+- Added page navigation (prev/next arrows, page number display)
+- Added zoom controls (zoom in/out by 25% steps, click to reset to 100%)
+- Added keyboard shortcuts (Escape to close, arrow keys for page navigation)
+- Dynamically imported PDFViewerModal with ssr:false to avoid DOMMatrix SSR error
+- Used React key prop to reset modal state on each open (lint-compliant pattern)
+- Swapped button prominence: View CV is now primary (orange), Download CV is secondary (outline)
+- Fixed ESLint errors (setState in effect, ref access during render, function hoisting)
+- Verified all functionality works via Agent Browser testing
+
+Stage Summary:
+- PDF content is now viewable inline without downloading
+- react-pdf renders pages as canvas elements with text/annotation layers
+- Zoom controls (50%-300%), page navigation, and keyboard shortcuts all work
+- View CV is the primary CTA, Download CV is secondary
+- Clean lint with zero errors
