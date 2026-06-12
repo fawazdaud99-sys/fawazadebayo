@@ -112,7 +112,7 @@ export default function Navbar({ onAdminClick }: NavbarProps) {
           >
             <span className="text-2xl font-bold tracking-tight md:text-3xl">
               <span className="text-[#FF7A00]">D</span>
-              <span className="text-foreground">F</span>
+              <span className="text-white">F</span>
               <span className="text-[#FF7A00]">A</span>
             </span>
           </motion.button>
@@ -215,7 +215,7 @@ export default function Navbar({ onAdminClick }: NavbarProps) {
                     <SheetTitle className="text-left">
                       <span className="text-xl font-bold">
                         <span className="text-[#FF7A00]">D</span>
-                        <span>F</span>
+                        <span className="text-white">F</span>
                         <span className="text-[#FF7A00]">A</span>
                       </span>
                     </SheetTitle>
