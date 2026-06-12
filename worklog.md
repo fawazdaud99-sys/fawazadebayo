@@ -81,3 +81,23 @@ Stage Summary:
 - Framer Motion animations throughout
 - Responsive design on mobile, tablet, desktop
 - Admin dashboard with full CMS functionality
+
+---
+Task ID: 8
+Agent: Main Agent
+Task: Upload user's CV PDF to the portfolio since admin panel upload was failing
+
+Work Log:
+- Identified the uploaded CV file at /home/z/my-project/upload/Dauda Fawaz Adebayo, cv.pdf (23MB)
+- Found that the upload API had a 10MB size limit, which prevented the 23MB CV from being uploaded via the admin panel
+- Copied the CV file to public/uploads/cv/dauda-fawaz-adebayo-cv.pdf
+- Created a CV record in the database with id 'cv_dauda_fawaz_adebayo'
+- Increased upload size limit from 10MB to 50MB in /api/upload/route.ts
+- Verified the CV API endpoint returns correct data
+- Verified the PDF file is served correctly (HTTP 200, application/pdf)
+- Verified the CV section displays properly with download/view buttons working
+
+Stage Summary:
+- CV successfully uploaded and accessible on the portfolio
+- Admin panel upload limit increased from 10MB to 50MB for future uploads
+- CV record: filename=dauda-fawaz-adebayo-cv.pdf, originalName=Dauda Fawaz Adebayo, cv.pdf, version=1.0
