@@ -450,12 +450,18 @@ function ProjectsTab() {
       formData.append('file', file);
       formData.append('folder', 'projects');
       const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-      if (!uploadRes.ok) { toast.error('Image upload failed'); setUploadingCover(false); return; }
+      if (!uploadRes.ok) {
+        const errData = await uploadRes.json().catch(() => ({}));
+        toast.error(errData.error || 'Image upload failed');
+        setUploadingCover(false);
+        return;
+      }
       const uploadData = await uploadRes.json();
       setForm({ ...form, coverImage: uploadData.url });
       toast.success('Cover image uploaded');
-    } catch {
-      toast.error('Upload failed');
+    } catch (err) {
+      console.error('Cover upload error:', err);
+      toast.error('Upload failed. Please try again.');
     } finally {
       setUploadingCover(false);
       e.target.value = '';
@@ -734,19 +740,27 @@ function DesignsTab() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     setUploadingImage(true);
+    let successCount = 0;
+    let failCount = 0;
     try {
       for (const file of Array.from(files)) {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('folder', 'designs');
         const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-        if (!uploadRes.ok) { toast.error(`Failed to upload ${file.name}`); continue; }
+        if (!uploadRes.ok) {
+          failCount++;
+          continue;
+        }
         const uploadData = await uploadRes.json();
         setForm((prev) => ({ ...prev, images: [...prev.images, uploadData.url] }));
+        successCount++;
       }
-      toast.success('Image(s) uploaded');
-    } catch {
-      toast.error('Upload failed');
+      if (successCount > 0) toast.success(`${successCount} image(s) uploaded`);
+      if (failCount > 0) toast.error(`${failCount} image(s) failed to upload`);
+    } catch (err) {
+      console.error('Design image upload error:', err);
+      toast.error('Upload failed. Please try again.');
     } finally {
       setUploadingImage(false);
       e.target.value = '';
@@ -921,15 +935,10 @@ function CVTab() {
 
   const fetchCVs = useCallback(async () => {
     try {
-      // Fetch all CVs (we only have /api/cv which returns the active one)
-      const res = await fetch('/api/cv');
+      const res = await fetch('/api/cv/all');
       if (res.ok) {
         const data = await res.json();
-        if (data && data.id) {
-          setCvs([data]);
-        } else {
-          setCvs([]);
-        }
+        setCvs(Array.isArray(data) ? data : []);
       }
     } catch {
       /* noop */
@@ -952,7 +961,12 @@ function CVTab() {
       formData.append('file', file);
       formData.append('folder', 'cv');
       const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-      if (!uploadRes.ok) { toast.error('File upload failed'); setUploading(false); return; }
+      if (!uploadRes.ok) {
+        const errData = await uploadRes.json().catch(() => ({}));
+        toast.error(errData.error || 'File upload failed');
+        setUploading(false);
+        return;
+      }
       const uploadData = await uploadRes.json();
 
       // Create CV record
@@ -969,10 +983,12 @@ function CVTab() {
         toast.success('CV uploaded successfully');
         fetchCVs();
       } else {
-        toast.error('Failed to create CV record');
+        const errData = await cvRes.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to create CV record');
       }
-    } catch {
-      toast.error('Something went wrong');
+    } catch (err) {
+      console.error('CV upload error:', err);
+      toast.error('Something went wrong. Please try again.');
     } finally {
       setUploading(false);
       e.target.value = '';

@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile } from "fs/promises";
+import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 
+// Next.js App Router route segment config
+export const maxDuration = 30;
+
 export async function POST(req: NextRequest) {
   try {
-    const formData = await req.formData();
+    // Parse FormData from the request
+    let formData: FormData;
+    try {
+      formData = await req.formData();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid request. Please upload a file using multipart/form-data." },
+        { status: 400 }
+      );
+    }
+
     const file = formData.get("file") as File | null;
     const folder = (formData.get("folder") as string) || "uploads";
 
@@ -29,27 +42,24 @@ export async function POST(req: NextRequest) {
       ".pdf", ".doc", ".docx",
       ".zip", ".rar",
     ];
+    // Allow files with no extension (some files might not have one)
     if (ext && !allowedExtensions.includes(ext)) {
       return NextResponse.json(
-        { error: "File type not allowed." },
+        { error: `File type "${ext}" is not allowed. Allowed types: images, PDFs, docs, archives.` },
         { status: 400 }
       );
     }
 
-    // Generate unique filename
+    // Generate unique filename — ensure it always has an extension
     const uniqueId = randomUUID();
-    const filename = `${uniqueId}${ext}`;
+    const filename = ext ? `${uniqueId}${ext}` : `${uniqueId}`;
 
-    // Ensure the target directory exists
+    // Ensure the target directory exists and write file
     const uploadDir = path.join(process.cwd(), "public", "uploads", folder);
+    await mkdir(uploadDir, { recursive: true });
 
-    // Write file to disk
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-
-    // Use dynamic import for mkdir to create directory if it doesn't exist
-    const { mkdir } = await import("fs/promises");
-    await mkdir(uploadDir, { recursive: true });
 
     const filePath = path.join(uploadDir, filename);
     await writeFile(filePath, buffer);
@@ -57,7 +67,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       filename,
       originalName: file.name,
-      mimeType: file.type,
+      mimeType: file.type || "application/octet-stream",
       size: file.size,
       folder,
       url: `/uploads/${folder}/${filename}`,
@@ -65,7 +75,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Error uploading file:", error);
     return NextResponse.json(
-      { error: "Failed to upload file" },
+      { error: "Failed to upload file. Please try again." },
       { status: 500 }
     );
   }
@@ -92,7 +102,6 @@ export async function DELETE(req: NextRequest) {
       filename
     );
 
-    const { unlink } = await import("fs/promises");
     try {
       await unlink(filePath);
     } catch {
