@@ -1,0 +1,243 @@
+'use client';
+
+import { useRef } from 'react';
+import { motion, useInView } from 'framer-motion';
+import {
+  User,
+  Mail,
+  Phone,
+  MapPin,
+  GraduationCap,
+  Target,
+  Briefcase,
+} from 'lucide-react';
+
+// Quick info data
+const quickInfo = [
+  { label: 'Name', value: 'Dauda Fawaz Adebayo', icon: User },
+  { label: 'Email', value: 'fawazdaud99@gmail.com', icon: Mail },
+  { label: 'Phone', value: '+225 05 00 60 36 77', icon: Phone },
+  { label: 'Location', value: 'Côte d\'Ivoire', icon: MapPin },
+];
+
+// Education data
+const education = [
+  {
+    degree: 'Bachelor of Science in Information Technology',
+    institution: 'University of Technology',
+    period: 'In Progress',
+  },
+];
+
+export default function About() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
+
+  const leftRef = useRef<HTMLDivElement>(null);
+  const leftInView = useInView(leftRef, { once: true, margin: '-50px' });
+
+  const rightRef = useRef<HTMLDivElement>(null);
+  const rightInView = useInView(rightRef, { once: true, margin: '-50px' });
+
+  return (
+    <section
+      id="about"
+      ref={sectionRef}
+      className="relative py-20 sm:py-28 md:py-32 bg-background"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Section Title */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6 }}
+          className="mb-12 sm:mb-16 text-center"
+        >
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4">
+            About{' '}
+            <span className="text-[#FF7A00]">Me</span>
+          </h2>
+          <div className="mx-auto h-1 w-20 rounded-full bg-[#FF7A00]" />
+          <p className="mt-4 text-muted-foreground text-sm sm:text-base max-w-xl mx-auto">
+            Get to know more about who I am, what I do, and what inspires me.
+          </p>
+        </motion.div>
+
+        {/* Two-column layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+          {/* Left Column - Profile Image */}
+          <motion.div
+            ref={leftRef}
+            initial={{ opacity: 0, x: -60 }}
+            animate={leftInView ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.7, ease: 'easeOut' }}
+            className="flex flex-col items-center lg:items-end"
+          >
+            {/* Profile image placeholder with gradient */}
+            <div className="relative group">
+              <motion.div
+                className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-2xl overflow-hidden"
+                whileHover={{ scale: 1.02 }}
+                transition={{ duration: 0.3 }}
+              >
+                {/* Gradient avatar placeholder */}
+                <div className="w-full h-full bg-gradient-to-br from-[#FF7A00] via-[#FF7A00]/70 to-[#0a192f] flex items-center justify-center">
+                  <span className="text-6xl sm:text-7xl md:text-8xl font-bold text-white/90 select-none">
+                    DF
+                  </span>
+                </div>
+
+                {/* Decorative overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+              </motion.div>
+
+              {/* Orange accent border */}
+              <div className="absolute -bottom-3 -right-3 w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-2xl border-2 border-[#FF7A00]/30 -z-10" />
+
+              {/* Floating badge */}
+              <motion.div
+                className="absolute -bottom-4 -left-4 glass-card rounded-xl px-4 py-3 shadow-lg"
+                animate={{ y: [0, -8, 0] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-xs font-medium text-foreground">Available for hire</span>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Quick info cards below image on mobile */}
+            <div className="mt-8 w-full lg:hidden">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {quickInfo.map((info, index) => (
+                  <motion.div
+                    key={info.label}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={leftInView ? { opacity: 1, y: 0 } : {}}
+                    transition={{ delay: 0.3 + index * 0.1, duration: 0.5 }}
+                    className="glass-card rounded-xl p-4 flex items-center gap-3 hover:border-[#FF7A00]/30 transition-colors"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FF7A00]/10">
+                      <info.icon className="h-4 w-4 text-[#FF7A00]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground">{info.label}</p>
+                      <p className="text-sm font-medium text-foreground truncate">{info.value}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right Column - Content */}
+          <motion.div
+            ref={rightRef}
+            initial={{ opacity: 0, x: 60 }}
+            animate={rightInView ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.7, ease: 'easeOut', delay: 0.2 }}
+            className="space-y-6"
+          >
+            {/* Professional Summary */}
+            <div>
+              <h3 className="text-xl sm:text-2xl font-semibold text-foreground mb-3">
+                Professional Summary
+              </h3>
+              <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
+                I am a motivated and innovative IT student with a deep passion for technology
+                and design. My journey in software development has equipped me with skills in
+                building responsive web applications, crafting intuitive user interfaces, and
+                solving complex problems through code. I thrive in collaborative environments
+                where creativity meets technical excellence, and I&apos;m always eager to learn
+                new technologies and methodologies to deliver impactful solutions.
+              </p>
+            </div>
+
+            {/* Education */}
+            <div>
+              <h3 className="text-xl sm:text-2xl font-semibold text-foreground mb-3 flex items-center gap-2">
+                <GraduationCap className="h-5 w-5 text-[#FF7A00]" />
+                Education
+              </h3>
+              <div className="space-y-3">
+                {education.map((edu, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, x: 30 }}
+                    animate={rightInView ? { opacity: 1, x: 0 } : {}}
+                    transition={{ delay: 0.4 + index * 0.1, duration: 0.5 }}
+                    className="glass-card rounded-xl p-4 sm:p-5 hover:border-[#FF7A00]/20 transition-colors"
+                  >
+                    <h4 className="font-semibold text-foreground text-sm sm:text-base">{edu.degree}</h4>
+                    <p className="text-muted-foreground text-sm mt-1">{edu.institution}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="inline-flex items-center rounded-full bg-[#FF7A00]/10 px-2.5 py-0.5 text-xs font-medium text-[#FF7A00]">
+                        {edu.period}
+                      </span>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* Career Goals */}
+            <div>
+              <h3 className="text-xl sm:text-2xl font-semibold text-foreground mb-3 flex items-center gap-2">
+                <Target className="h-5 w-5 text-[#FF7A00]" />
+                Career Goals
+              </h3>
+              <div className="glass-card rounded-xl p-4 sm:p-5">
+                <ul className="space-y-3">
+                  {[
+                    'Become a full-stack software engineer building scalable applications',
+                    'Specialize in UI/UX design with a focus on accessibility and inclusivity',
+                    'Contribute to open-source projects and the developer community',
+                    'Lead tech teams and mentor aspiring developers',
+                  ].map((goal, index) => (
+                    <motion.li
+                      key={index}
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={rightInView ? { opacity: 1, x: 0 } : {}}
+                      transition={{ delay: 0.6 + index * 0.1, duration: 0.4 }}
+                      className="flex items-start gap-3 text-sm sm:text-base text-muted-foreground"
+                    >
+                      <Briefcase className="h-4 w-4 text-[#FF7A00] mt-0.5 shrink-0" />
+                      <span>{goal}</span>
+                    </motion.li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Quick info cards - desktop only */}
+            <div className="hidden lg:block">
+              <h3 className="text-xl sm:text-2xl font-semibold text-foreground mb-3">
+                Quick Info
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {quickInfo.map((info, index) => (
+                  <motion.div
+                    key={info.label}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={rightInView ? { opacity: 1, y: 0 } : {}}
+                    transition={{ delay: 0.8 + index * 0.1, duration: 0.5 }}
+                    className="glass-card rounded-xl p-4 flex items-center gap-3 hover:border-[#FF7A00]/30 transition-colors"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FF7A00]/10">
+                      <info.icon className="h-4 w-4 text-[#FF7A00]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground">{info.label}</p>
+                      <p className="text-sm font-medium text-foreground truncate">{info.value}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
