@@ -164,7 +164,7 @@ export default function Navbar({ onAdminClick }: NavbarProps) {
                         exit={{ rotate: 90, opacity: 0 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <Sun className="h-4 w-4" />
+                        <Sun className="h-4 w-4 text-[#FF7A00]" />
                       </motion.div>
                     ) : (
                       <motion.div
@@ -174,7 +174,7 @@ export default function Navbar({ onAdminClick }: NavbarProps) {
                         exit={{ rotate: -90, opacity: 0 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <Moon className="h-4 w-4" />
+                        <Moon className="h-4 w-4 text-[#FF7A00]" />
                       </motion.div>
                     )}
                   </AnimatePresence>
