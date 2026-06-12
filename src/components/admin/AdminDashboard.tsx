@@ -342,8 +342,10 @@ function ProjectsTab() {
     category: 'web',
     githubUrl: '',
     liveUrl: '',
+    coverImage: '',
     published: true,
   });
+  const [uploadingCover, setUploadingCover] = useState(false);
 
   const fetchProjects = useCallback(async () => {
     try {
@@ -361,7 +363,7 @@ function ProjectsTab() {
   }, [fetchProjects]);
 
   const resetForm = () => {
-    setForm({ title: '', description: '', technologies: '', category: 'web', githubUrl: '', liveUrl: '', published: true });
+    setForm({ title: '', description: '', technologies: '', category: 'web', githubUrl: '', liveUrl: '', coverImage: '', published: true });
     setEditingProject(null);
     setShowForm(false);
   };
@@ -374,6 +376,7 @@ function ProjectsTab() {
       category: p.category,
       githubUrl: p.githubUrl || '',
       liveUrl: p.liveUrl || '',
+      coverImage: p.coverImage || '',
       published: p.published,
     });
     setEditingProject(p);
@@ -438,6 +441,27 @@ function ProjectsTab() {
     }
   };
 
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'projects');
+      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+      if (!uploadRes.ok) { toast.error('Image upload failed'); setUploadingCover(false); return; }
+      const uploadData = await uploadRes.json();
+      setForm({ ...form, coverImage: uploadData.url });
+      toast.success('Cover image uploaded');
+    } catch {
+      toast.error('Upload failed');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
+
   const categoryIcon = (cat: string) => {
     if (cat === 'mobile') return <Smartphone className="h-4 w-4" />;
     if (cat === 'desktop') return <Monitor className="h-4 w-4" />;
@@ -497,6 +521,28 @@ function ProjectsTab() {
               <div className="space-y-2">
                 <Label>Live URL</Label>
                 <Input value={form.liveUrl} onChange={(e) => setForm({ ...form, liveUrl: e.target.value })} placeholder="https://..." />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Cover Image</Label>
+              <div className="flex items-center gap-3">
+                <label>
+                  <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
+                  <Button asChild disabled={uploadingCover} variant="outline" className="gap-2 cursor-pointer">
+                    <span>
+                      {uploadingCover ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      {uploadingCover ? 'Uploading...' : 'Upload Image'}
+                    </span>
+                  </Button>
+                </label>
+                {form.coverImage && (
+                  <div className="flex items-center gap-2">
+                    <img src={form.coverImage} alt="Cover preview" className="h-10 w-16 object-cover rounded-md border" />
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setForm({ ...form, coverImage: '' })}>
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -587,9 +633,11 @@ function DesignsTab() {
     description: '',
     category: 'ui-ux',
     tags: '',
+    images: [] as string[],
     published: true,
     featured: false,
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const fetchDesigns = useCallback(async () => {
     try {
@@ -607,7 +655,7 @@ function DesignsTab() {
   }, [fetchDesigns]);
 
   const resetForm = () => {
-    setForm({ title: '', description: '', category: 'ui-ux', tags: '', published: true, featured: false });
+    setForm({ title: '', description: '', category: 'ui-ux', tags: '', images: [], published: true, featured: false });
     setEditingDesign(null);
     setShowForm(false);
   };
@@ -618,6 +666,7 @@ function DesignsTab() {
       description: d.description || '',
       category: d.category,
       tags: d.tags ? JSON.parse(d.tags).join(', ') : '',
+      images: d.images ? JSON.parse(d.images) : [],
       published: d.published,
       featured: d.featured,
     });
@@ -632,6 +681,7 @@ function DesignsTab() {
       const payload = {
         ...form,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
+        images: form.images,
       };
       const url = editingDesign ? `/api/designs/${editingDesign.id}` : '/api/designs';
       const method = editingDesign ? 'PUT' : 'POST';
@@ -680,6 +730,33 @@ function DesignsTab() {
     }
   };
 
+  const handleDesignImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploadingImage(true);
+    try {
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', 'designs');
+        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+        if (!uploadRes.ok) { toast.error(`Failed to upload ${file.name}`); continue; }
+        const uploadData = await uploadRes.json();
+        setForm((prev) => ({ ...prev, images: [...prev.images, uploadData.url] }));
+      }
+      toast.success('Image(s) uploaded');
+    } catch {
+      toast.error('Upload failed');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const removeDesignImage = (index: number) => {
+    setForm((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -718,6 +795,36 @@ function DesignsTab() {
                 <Label>Tags</Label>
                 <Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="tag1, tag2, ..." />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Images</Label>
+              <div className="flex items-center gap-3 flex-wrap">
+                <label>
+                  <input type="file" accept="image/*" multiple onChange={handleDesignImageUpload} className="hidden" />
+                  <Button asChild disabled={uploadingImage} variant="outline" className="gap-2 cursor-pointer">
+                    <span>
+                      {uploadingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      {uploadingImage ? 'Uploading...' : 'Upload Images'}
+                    </span>
+                  </Button>
+                </label>
+              </div>
+              {form.images.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {form.images.map((img, idx) => (
+                    <div key={idx} className="relative group">
+                      <img src={img} alt={`Design image ${idx + 1}`} className="h-16 w-20 object-cover rounded-md border" />
+                      <button
+                        type="button"
+                        onClick={() => removeDesignImage(idx)}
+                        className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-3"><Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} /><Label>Published</Label></div>
@@ -1177,13 +1284,17 @@ function MediaTab() {
   const handleUpload = async (fileList: FileList | File[]) => {
     setUploading(true);
     let successCount = 0;
+    let failCount = 0;
     for (const file of Array.from(fileList)) {
       try {
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('folder', folderFilter !== 'all' ? folderFilter : 'uploads');
+        formData.append('folder', folderFilter !== 'all' ? folderFilter : 'media');
         const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-        if (!uploadRes.ok) continue;
+        if (!uploadRes.ok) {
+          failCount++;
+          continue;
+        }
         const uploadData = await uploadRes.json();
 
         await fetch('/api/media', {
@@ -1194,19 +1305,23 @@ function MediaTab() {
             originalName: uploadData.originalName,
             mimeType: uploadData.mimeType,
             size: uploadData.size,
-            folder: folderFilter !== 'all' ? folderFilter : 'uploads',
+            folder: folderFilter !== 'all' ? folderFilter : 'media',
           }),
         });
         successCount++;
       } catch {
-        /* skip */
+        failCount++;
       }
     }
     if (successCount > 0) {
       toast.success(`${successCount} file(s) uploaded`);
       fetchFiles();
-    } else {
-      toast.error('Upload failed');
+    }
+    if (failCount > 0) {
+      toast.error(`${failCount} file(s) failed to upload`);
+    }
+    if (successCount === 0 && failCount === 0) {
+      toast.error('No files selected');
     }
     setUploading(false);
   };
