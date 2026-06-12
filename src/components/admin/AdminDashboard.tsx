@@ -553,7 +553,7 @@ function ProjectsTab() {
             </div>
             <div className="flex items-center gap-3">
               <Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} />
-              <Label>Published</Label>
+              <Label>{form.published ? 'Published (visible on website)' : 'Draft (hidden from website)'}</Label>
             </div>
           </div>
           <DialogFooter>
@@ -591,7 +591,12 @@ function ProjectsTab() {
       ) : (
         <div className="space-y-3">
           {projects.map((p) => (
-            <div key={p.id} className="rounded-xl border border-border/50 bg-card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div key={p.id} className={`rounded-xl border bg-card p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors ${p.published ? 'border-border/50' : 'border-amber-500/50 border-dashed'}`}>
+              {!p.published && (
+                <div className="bg-amber-500/90 text-white text-xs font-semibold text-center py-1 px-3 rounded-md flex items-center justify-center gap-1.5 sm:mr-2 shrink-0">
+                  <EyeOff className="h-3 w-3" /> Draft
+                </div>
+              )}
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FF7A00]/10 text-[#FF7A00]">
                   {categoryIcon(p.category)}
@@ -599,7 +604,7 @@ function ProjectsTab() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <h4 className="font-medium text-foreground truncate">{p.title}</h4>
-                    <Badge variant={p.published ? 'default' : 'secondary'} className={`text-xs shrink-0 ${p.published ? 'bg-[#FF7A00] text-white' : ''}`}>
+                    <Badge variant={p.published ? 'default' : 'secondary'} className={`text-xs shrink-0 ${p.published ? 'bg-[#FF7A00] text-white' : 'bg-amber-500/10 text-amber-600 border-amber-500/30'}`}>
                       {p.published ? 'Published' : 'Draft'}
                     </Badge>
                   </div>
@@ -607,6 +612,11 @@ function ProjectsTab() {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {!p.published && (
+                  <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-white gap-1.5 h-7 text-xs" onClick={() => togglePublished(p)}>
+                    <Eye className="h-3.5 w-3.5" /> Publish
+                  </Button>
+                )}
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => togglePublished(p)} title={p.published ? 'Unpublish' : 'Publish'}>
                   {p.published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
@@ -841,7 +851,7 @@ function DesignsTab() {
               )}
             </div>
             <div className="flex items-center gap-6">
-              <div className="flex items-center gap-3"><Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} /><Label>Published</Label></div>
+              <div className="flex items-center gap-3"><Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} /><Label>{form.published ? 'Published (visible on website)' : 'Draft (hidden from website)'}</Label></div>
               <div className="flex items-center gap-3"><Switch checked={form.featured} onCheckedChange={(v) => setForm({ ...form, featured: v })} /><Label>Featured</Label></div>
             </div>
           </div>
@@ -880,7 +890,14 @@ function DesignsTab() {
           {designs.map((d) => {
             const images: string[] = d.images ? JSON.parse(d.images) : [];
             return (
-              <div key={d.id} className="rounded-xl border border-border/50 bg-card overflow-hidden">
+              <div key={d.id} className={`rounded-xl border bg-card overflow-hidden transition-colors ${d.published ? 'border-border/50' : 'border-amber-500/50 border-dashed'}`}>
+                {/* Draft overlay banner */}
+                {!d.published && (
+                  <div className="bg-amber-500/90 text-white text-xs font-semibold text-center py-1.5 px-3 flex items-center justify-center gap-1.5">
+                    <EyeOff className="h-3 w-3" />
+                    Draft — Not visible on website
+                  </div>
+                )}
                 <div className="h-36 bg-gradient-to-br from-[#FF7A00]/20 via-[#FF7A00]/5 to-[#0a192f]/20 flex items-center justify-center relative">
                   {images.length > 0 ? (
                     <img src={images[0]} alt={d.title} className="w-full h-full object-cover" />
@@ -896,11 +913,17 @@ function DesignsTab() {
                 <div className="p-4">
                   <div className="flex items-center gap-2 mb-1">
                     <h4 className="font-medium text-foreground truncate">{d.title}</h4>
-                    <Badge variant={d.published ? 'default' : 'secondary'} className={`text-xs shrink-0 ${d.published ? 'bg-[#FF7A00] text-white' : ''}`}>
+                    <Badge variant={d.published ? 'default' : 'secondary'} className={`text-xs shrink-0 ${d.published ? 'bg-[#FF7A00] text-white' : 'bg-amber-500/10 text-amber-600 border-amber-500/30'}`}>
                       {d.published ? 'Published' : 'Draft'}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{d.description || 'No description'}</p>
+                  {/* Publish toggle - more prominent for drafts */}
+                  {!d.published && (
+                    <Button size="sm" className="w-full mb-2 bg-amber-500 hover:bg-amber-600 text-white gap-1.5 h-8 text-xs" onClick={() => toggleField(d, 'published')}>
+                      <Eye className="h-3.5 w-3.5" /> Publish to Website
+                    </Button>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleField(d, 'featured')} title={d.featured ? 'Unfeature' : 'Feature'}>
                       {d.featured ? <StarOff className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}

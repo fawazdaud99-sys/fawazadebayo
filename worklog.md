@@ -126,3 +126,26 @@ Stage Summary:
 - Zoom controls (50%-300%), page navigation, and keyboard shortcuts all work
 - View CV is the primary CTA, Download CV is secondary
 - Clean lint with zero errors
+
+---
+Task ID: 10
+Agent: Main Agent
+Task: Fix designs not showing on website after uploading through admin panel
+
+Work Log:
+- Investigated the issue: design in DB had `published: false`, but public API only returns `published: true` designs
+- Published the existing "posters" design directly in the database
+- Improved admin panel UX for draft designs:
+  - Added amber "Draft — Not visible on website" banner on draft design cards
+  - Added dashed amber border around draft designs/projects
+  - Added prominent "Publish to Website" button for draft items
+  - Updated Published switch label to show "(visible on website)" / "(hidden from website)"
+  - Applied same improvements to both Designs and Projects admin tabs
+- Verified the design now shows correctly on the public Design Gallery
+- All changes pass lint
+
+Stage Summary:
+- Root cause: designs were created with published=false (draft mode)
+- Fixed by publishing the existing design in the database
+- Admin panel now makes draft status much more visible with amber banners, dashed borders, and explicit publish buttons
+- Users will no longer be confused about why their uploads aren't showing
