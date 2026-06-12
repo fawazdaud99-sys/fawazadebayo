@@ -1068,7 +1068,7 @@ function CVTab() {
                 </Button>
                 <Button variant="outline" size="sm" className="gap-1" onClick={() => {
                   const link = document.createElement('a');
-                  link.href = `/uploads/cv/${cv.filename}`;
+                  link.href = `/api/cv/download/${cv.id}`;
                   link.download = cv.originalName;
                   document.body.appendChild(link);
                   link.click();

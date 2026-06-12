@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
-import { Download, FolderOpen, Mail, Github, Linkedin, Twitter } from 'lucide-react';
+import { Download, FolderOpen, Mail, Github, Linkedin, Twitter, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 const fullName = 'Dauda Fawaz Adebayo';
 const titles = ['IT Student', 'UI/UX Designer', 'Software Developer'];
@@ -40,6 +41,7 @@ const particles = Array.from({ length: 30 }, (_, i) => {
 
 export default function Hero() {
   const [displayedTitle, setDisplayedTitle] = useState('');
+  const [downloading, setDownloading] = useState(false);
   // Use useSyncExternalStore for safe client detection (avoids hydration mismatch & lint errors)
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -93,6 +95,35 @@ export default function Hero() {
       const offset = 80;
       const top = element.offsetTop - offset;
       window.scrollTo({ top, behavior: 'smooth' });
+    }
+  };
+
+  const handleDownloadCV = async () => {
+    setDownloading(true);
+    try {
+      // First, get the active CV info
+      const cvRes = await fetch('/api/cv');
+      if (!cvRes.ok) {
+        toast.error('No CV available for download');
+        return;
+      }
+      const cvData = await cvRes.json();
+      if (!cvData || !cvData.id) {
+        toast.error('No CV available for download');
+        return;
+      }
+      // Download via the download API (increments count + forces download)
+      const link = document.createElement('a');
+      link.href = `/api/cv/download/${cvData.id}`;
+      link.download = cvData.originalName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success('CV download started!');
+    } catch {
+      toast.error('Failed to download CV');
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -271,10 +302,12 @@ export default function Hero() {
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
             <Button
               size="lg"
+              onClick={handleDownloadCV}
+              disabled={downloading}
               className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white font-semibold px-6 sm:px-8 shadow-lg shadow-[#FF7A00]/25 h-11 sm:h-12"
             >
-              <Download className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-              Download CV
+              {downloading ? <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <Download className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />}
+              {downloading ? 'Downloading...' : 'Download CV'}
             </Button>
           </motion.div>
 
