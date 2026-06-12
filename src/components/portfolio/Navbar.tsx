@@ -201,14 +201,16 @@ export default function Navbar({ onAdminClick }: NavbarProps) {
             <div className="lg:hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 text-foreground hover:text-[#FF7A00]"
-                    aria-label="Open menu"
-                  >
-                    <Menu className="h-5 w-5" />
-                  </Button>
+                  <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 rounded-full text-[#FF7A00] hover:bg-[#FF7A00]/10 hover:text-[#FF7A00] border border-[#FF7A00]/30"
+                      aria-label="Open menu"
+                    >
+                      <Menu className="h-5 w-5" />
+                    </Button>
+                  </motion.div>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[300px] bg-background/95 backdrop-blur-lg">
                   <SheetHeader>
