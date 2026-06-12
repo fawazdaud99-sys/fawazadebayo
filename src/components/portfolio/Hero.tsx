@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import { Download, FolderOpen, Mail, Github, Linkedin, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 const fullName = 'Dauda Fawaz Adebayo';
 const titles = ['IT Student', 'UI/UX Designer', 'Software Developer'];
 
-// Floating shapes configuration
+// Floating shapes configuration — uses string percentage values for consistent SSR/client rendering
 const floatingShapes = [
   { size: 60, x: '10%', y: '20%', delay: 0, duration: 8, shape: 'circle' },
   { size: 40, x: '85%', y: '15%', delay: 1.5, duration: 10, shape: 'square' },
@@ -20,23 +20,39 @@ const floatingShapes = [
   { size: 55, x: '60%', y: '30%', delay: 0.5, duration: 9, shape: 'circle' },
 ];
 
-// Particle config
-const particles = Array.from({ length: 30 }, (_, i) => ({
-  id: i,
-  x: Math.random() * 100,
-  y: Math.random() * 100,
-  size: Math.random() * 3 + 1,
-  duration: Math.random() * 4 + 4,
-  delay: Math.random() * 3,
-}));
+// Deterministic particle config — uses rounded integer values to avoid SSR/client number precision differences
+const particles = Array.from({ length: 30 }, (_, i) => {
+  // Simple hash-based deterministic values
+  const hash1 = ((i * 2654435761) >>> 0) % 100;
+  const hash2 = ((i * 340573321 + 1) >>> 0) % 100;
+  const hash3 = ((i * 1013904223 + 2) >>> 0) % 4 + 1;
+  const hash4 = ((i * 1664525 + 3) >>> 0) % 5 + 4;
+  const hash5 = ((i * 6364136223 + 4) >>> 0) % 4;
+  return {
+    id: i,
+    x: hash1,
+    y: hash2,
+    size: hash3,
+    duration: hash4,
+    delay: hash5,
+  };
+});
 
 export default function Hero() {
   const [displayedTitle, setDisplayedTitle] = useState('');
+  // Use useSyncExternalStore for safe client detection (avoids hydration mismatch & lint errors)
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const typewriterRef = useRef({
     titleIndex: 0,
     isDeleting: false,
     text: '',
   });
+
+  // Only render animated particles after mount to avoid hydration mismatch (mounted is from useSyncExternalStore)
 
   // Typewriter effect using ref to avoid synchronous setState in effect
   useEffect(() => {
@@ -100,32 +116,34 @@ export default function Hero() {
       id="home"
       className="relative flex min-h-screen items-center justify-center overflow-hidden gradient-bg"
     >
-      {/* Animated particles */}
-      <div className="absolute inset-0 pointer-events-none">
-        {particles.map((particle) => (
-          <motion.div
-            key={particle.id}
-            className="absolute rounded-full bg-[#FF7A00]/30"
-            style={{
-              left: `${particle.x}%`,
-              top: `${particle.y}%`,
-              width: particle.size,
-              height: particle.size,
-            }}
-            animate={{
-              y: [0, -30, 0],
-              opacity: [0.2, 0.8, 0.2],
-              scale: [1, 1.5, 1],
-            }}
-            transition={{
-              duration: particle.duration,
-              delay: particle.delay,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-          />
-        ))}
-      </div>
+      {/* Animated particles — only rendered on client to avoid hydration mismatch */}
+      {mounted && (
+        <div className="absolute inset-0 pointer-events-none">
+          {particles.map((particle) => (
+            <motion.div
+              key={particle.id}
+              className="absolute rounded-full bg-[#FF7A00]/30"
+              style={{
+                left: `${particle.x}%`,
+                top: `${particle.y}%`,
+                width: particle.size,
+                height: particle.size,
+              }}
+              animate={{
+                y: [0, -30, 0],
+                opacity: [0.2, 0.8, 0.2],
+                scale: [1, 1.5, 1],
+              }}
+              transition={{
+                duration: particle.duration,
+                delay: particle.delay,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Floating geometric shapes */}
       <div className="absolute inset-0 pointer-events-none">
