@@ -8,9 +8,6 @@ import {
   Mail,
   MapPin,
   MessageCircle,
-  Github,
-  Linkedin,
-  Twitter,
   Loader2,
   CheckCircle2,
 } from 'lucide-react';
@@ -64,12 +61,6 @@ const quickActions = [
     href: 'https://wa.me/2250500603677',
     color: '#25D366',
   },
-];
-
-const socialLinks = [
-  { icon: Github, href: 'https://github.com', label: 'GitHub' },
-  { icon: Linkedin, href: 'https://linkedin.com', label: 'LinkedIn' },
-  { icon: Twitter, href: 'https://twitter.com', label: 'Twitter' },
 ];
 
 // ─── Animation variants ───────────────────────────────────────────
@@ -465,43 +456,7 @@ export default function Contact() {
               </div>
             </motion.div>
 
-            {/* Social Links */}
-            <motion.div variants={itemVariants}>
-              <h4 className="text-sm font-semibold text-foreground mb-3">
-                Follow Me
-              </h4>
-              <div className="flex gap-3">
-                {socialLinks.map((social) => (
-                  <motion.a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    whileHover={{ scale: 1.1, y: -3 }}
-                    whileTap={{ scale: 0.9 }}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl glass-card text-muted-foreground hover:text-[#FF7A00] hover:border-[#FF7A00]/30 transition-colors"
-                    aria-label={social.label}
-                  >
-                    <social.icon className="h-5 w-5" />
-                  </motion.a>
-                ))}
-              </div>
-            </motion.div>
 
-            {/* Availability indicator */}
-            <motion.div variants={itemVariants}>
-              <div className="glass-card rounded-xl p-4 flex items-center gap-3">
-                <div className="h-3 w-3 rounded-full bg-green-500 animate-pulse" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    Available for work
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Typically responds within 24 hours
-                  </p>
-                </div>
-              </div>
-            </motion.div>
           </motion.div>
         </div>
       </div>
