@@ -13,13 +13,13 @@ const titles = ['IT Student', 'UI/UX Designer', 'Software Developer'];
 // Each arc is a very large circle where only a curved edge is visible on screen,
 // creating a vertical wave-like appearance as it slowly drifts up and down.
 const waveArcs = [
-  { cx: -350, size: 1200, top: '5%', stroke: '#FF7A00', opacity: 0.12, width: 1.5, duration: 18, drift: '1' },
-  { cx: 200, size: 900, top: '20%', stroke: '#FFFFFF', opacity: 0.06, width: 1, duration: 22, drift: '2' },
-  { cx: -500, size: 1500, top: '35%', stroke: '#FF7A00', opacity: 0.18, width: 2, duration: 15, drift: '1' },
-  { cx: 300, size: 1100, top: '50%', stroke: '#FF7A00', opacity: 0.10, width: 1.5, duration: 25, drift: '3' },
-  { cx: -250, size: 1300, top: '65%', stroke: '#FFFFFF', opacity: 0.08, width: 1, duration: 20, drift: '2' },
-  { cx: 150, size: 1000, top: '78%', stroke: '#FF7A00', opacity: 0.15, width: 1.5, duration: 28, drift: '1' },
-  { cx: -400, size: 1400, top: '90%', stroke: '#FFFFFF', opacity: 0.05, width: 1, duration: 24, drift: '3' },
+  { cx: -350, size: 1200, top: '5%', stroke: '#FF7A00', opacity: 0.05, width: 1.5, duration: 18, drift: '1' },
+  { cx: 200, size: 900, top: '20%', stroke: '#FFFFFF', opacity: 0.03, width: 1, duration: 22, drift: '2' },
+  { cx: -500, size: 1500, top: '35%', stroke: '#FF7A00', opacity: 0.07, width: 2, duration: 15, drift: '1' },
+  { cx: 300, size: 1100, top: '50%', stroke: '#FF7A00', opacity: 0.04, width: 1.5, duration: 25, drift: '3' },
+  { cx: -250, size: 1300, top: '65%', stroke: '#FFFFFF', opacity: 0.03, width: 1, duration: 20, drift: '2' },
+  { cx: 150, size: 1000, top: '78%', stroke: '#FF7A00', opacity: 0.06, width: 1.5, duration: 28, drift: '1' },
+  { cx: -400, size: 1400, top: '90%', stroke: '#FFFFFF', opacity: 0.02, width: 1, duration: 24, drift: '3' },
 ];
 
 // Floating shapes configuration — uses string percentage values for consistent SSR/client rendering
