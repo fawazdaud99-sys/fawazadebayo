@@ -14,40 +14,6 @@ import Footer from '@/components/portfolio/Footer';
 import AdminLogin from '@/components/admin/AdminLogin';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
-const INACTIVITY_KEY = 'admin_last_activity';
-const INACTIVITY_MS = 5 * 60 * 1000; // 5 minutes
-
-function getLastActivity(): number | null {
-  try {
-    const val = localStorage.getItem(INACTIVITY_KEY);
-    return val ? parseInt(val, 10) : null;
-  } catch {
-    return null;
-  }
-}
-
-function setLastActivity(): void {
-  try {
-    localStorage.setItem(INACTIVITY_KEY, Date.now().toString());
-  } catch {
-    // ignore
-  }
-}
-
-function clearLastActivity(): void {
-  try {
-    localStorage.removeItem(INACTIVITY_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-function isInactivityExpired(): boolean {
-  const last = getLastActivity();
-  if (!last) return true;
-  return Date.now() - last > INACTIVITY_MS;
-}
-
 export default function Home() {
   const [showLogin, setShowLogin] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
@@ -58,17 +24,8 @@ export default function Home() {
     if (status === 'loading') return;
 
     if (session) {
-      // Check inactivity timeout
-      if (isInactivityExpired()) {
-        // Session expired due to inactivity — sign out and show login
-        clearLastActivity();
-        signOut({ redirect: false });
-        setShowLogin(true);
-      } else {
-        // Session is valid, refresh activity timestamp and open dashboard
-        setLastActivity();
-        setShowDashboard(true);
-      }
+      // Session exists — open dashboard directly
+      setShowDashboard(true);
     } else {
       setShowLogin(true);
     }
@@ -76,7 +33,6 @@ export default function Home() {
 
   const handleLoginSuccess = () => {
     setShowLogin(false);
-    setLastActivity();
     setShowDashboard(true);
   };
 
@@ -86,8 +42,7 @@ export default function Home() {
   };
 
   const handleDashboardLogout = () => {
-    // Explicit logout — clear everything
-    clearLastActivity();
+    // Explicit logout — sign out and close
     signOut({ redirect: false });
     setShowDashboard(false);
   };

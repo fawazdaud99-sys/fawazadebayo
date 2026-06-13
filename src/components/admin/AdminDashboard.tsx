@@ -1585,32 +1585,11 @@ interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-const INACTIVITY_KEY = 'admin_last_activity';
-
-function touchActivity() {
-  try {
-    localStorage.setItem(INACTIVITY_KEY, Date.now().toString());
-  } catch {
-    // ignore
-  }
-}
-
 export default function AdminDashboard({ isOpen, onClose, onLogout }: AdminDashboardProps) {
   const { data: session } = useSession();
   const [activeTab, setActiveTab] = useState<NavItem>('dashboard');
   const [stats, setStats] = useState<Stats | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-
-  // Track activity on any user interaction inside the dashboard
-  useEffect(() => {
-    if (!isOpen) return;
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const;
-    const handler = () => touchActivity();
-    events.forEach((e) => window.addEventListener(e, handler, { passive: true }));
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, handler));
-    };
-  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
