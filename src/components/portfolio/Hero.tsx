@@ -9,40 +9,18 @@ import { toast } from 'sonner';
 const fullName = 'Dauda Fawaz Adebayo';
 const titles = ['IT Student', 'UI/UX Designer', 'Software Developer'];
 
-// Wave line configuration — each line spans the full hero width with a flowing sine-wave stroke
-// wavelength must divide evenly into 1200 for seamless tiling (viewBox width 2400 = 2×1200)
-const waveLines = [
-  { yPercent: 10, amplitude: 20, wavelength: 400, stroke: '#FF7A00', opacity: 0.20, strokeWidth: 1.5, duration: 35, reverse: false },
-  { yPercent: 22, amplitude: 15, wavelength: 300, stroke: '#FFFFFF', opacity: 0.08, strokeWidth: 1, duration: 28, reverse: true },
-  { yPercent: 38, amplitude: 25, wavelength: 600, stroke: '#FF7A00', opacity: 0.15, strokeWidth: 1.5, duration: 42, reverse: false },
-  { yPercent: 52, amplitude: 18, wavelength: 240, stroke: '#FFFFFF', opacity: 0.06, strokeWidth: 1, duration: 32, reverse: true },
-  { yPercent: 68, amplitude: 12, wavelength: 200, stroke: '#FF7A00', opacity: 0.25, strokeWidth: 2, duration: 45, reverse: false },
-  { yPercent: 82, amplitude: 22, wavelength: 400, stroke: '#FFFFFF', opacity: 0.10, strokeWidth: 1, duration: 38, reverse: true },
+// Vertical circular wave arc configuration
+// Each arc is a very large circle where only a curved edge is visible on screen,
+// creating a vertical wave-like appearance as it slowly drifts up and down.
+const waveArcs = [
+  { cx: -350, size: 1200, top: '5%', stroke: '#FF7A00', opacity: 0.12, width: 1.5, duration: 18, drift: '1' },
+  { cx: 200, size: 900, top: '20%', stroke: '#FFFFFF', opacity: 0.06, width: 1, duration: 22, drift: '2' },
+  { cx: -500, size: 1500, top: '35%', stroke: '#FF7A00', opacity: 0.18, width: 2, duration: 15, drift: '1' },
+  { cx: 300, size: 1100, top: '50%', stroke: '#FF7A00', opacity: 0.10, width: 1.5, duration: 25, drift: '3' },
+  { cx: -250, size: 1300, top: '65%', stroke: '#FFFFFF', opacity: 0.08, width: 1, duration: 20, drift: '2' },
+  { cx: 150, size: 1000, top: '78%', stroke: '#FF7A00', opacity: 0.15, width: 1.5, duration: 28, drift: '1' },
+  { cx: -400, size: 1400, top: '90%', stroke: '#FFFFFF', opacity: 0.05, width: 1, duration: 24, drift: '3' },
 ];
-
-/**
- * Generates an SVG path string for a sine-wave line.
- * Uses cubic bezier curves to approximate a smooth sine wave.
- * The path repeats seamlessly every (width/2) units.
- */
-function generateWavePath(totalWidth: number, centerY: number, amplitude: number, wavelength: number): string {
-  const halfWave = wavelength / 2;
-  const segments: string[] = [`M0,${centerY}`];
-  let x = 0;
-  let up = true;
-
-  while (x < totalWidth) {
-    const nextX = x + halfWave;
-    const cp1x = x + halfWave * 0.333;
-    const cp2x = x + halfWave * 0.667;
-    const cpY = up ? centerY - amplitude : centerY + amplitude;
-    segments.push(`C${cp1x},${cpY} ${cp2x},${cpY} ${nextX},${centerY}`);
-    x = nextX;
-    up = !up;
-  }
-
-  return segments.join(' ');
-}
 
 // Floating shapes configuration — uses string percentage values for consistent SSR/client rendering
 const floatingShapes = [
@@ -277,35 +255,41 @@ export default function Hero() {
         />
       </div>
 
-      {/* Animated wave lines — flowing sine-wave strokes across the entire hero background */}
+      {/* Vertical circular wave arcs — large circles partially visible, creating vertical wave curves */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        {waveLines.map((line, i) => (
-          <div
-            key={i}
-            className="wave-line absolute left-0 w-[200%]"
-            style={{
-              top: `calc(${line.yPercent}% - 60px)`,
-              height: '120px',
-              animation: `waveLineFlow ${line.duration}s linear infinite${line.reverse ? ' reverse' : ''}`,
-            }}
-          >
-            <svg
-              viewBox="0 0 2400 120"
-              preserveAspectRatio="none"
-              className="w-full h-full"
-              xmlns="http://www.w3.org/2000/svg"
+        {waveArcs.map((arc, i) => {
+          const r = arc.size / 2;
+          return (
+            <div
+              key={i}
+              className="wave-arc absolute"
+              style={{
+                left: arc.cx,
+                top: arc.top,
+                width: arc.size,
+                height: arc.size,
+                animation: `waveArcDrift${arc.drift} ${arc.duration}s ease-in-out infinite`,
+              }}
             >
-              <path
-                d={generateWavePath(2400, 60, line.amplitude, line.wavelength)}
-                stroke={line.stroke}
-                strokeWidth={line.strokeWidth}
-                fill="none"
-                opacity={line.opacity}
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-          </div>
-        ))}
+              <svg
+                viewBox={`0 0 ${arc.size} ${arc.size}`}
+                className="w-full h-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle
+                  cx={r}
+                  cy={r}
+                  r={r - 2}
+                  stroke={arc.stroke}
+                  strokeWidth={arc.width}
+                  fill="none"
+                  opacity={arc.opacity}
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </div>
+          );
+        })}
       </div>
 
       {/* Main content */}
