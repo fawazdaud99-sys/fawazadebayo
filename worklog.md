@@ -149,3 +149,26 @@ Stage Summary:
 - Fixed by publishing the existing design in the database
 - Admin panel now makes draft status much more visible with amber banners, dashed borders, and explicit publish buttons
 - Users will no longer be confused about why their uploads aren't showing
+
+---
+Task ID: 11
+Agent: Main Agent
+Task: Fix projects section - too many demo projects and can't add new ones
+
+Work Log:
+- Found 8 seeded demo projects cluttering the page - deleted all of them
+- Diagnosed critical bug: Radix Dialog's onInteractOutside handler was closing the dialog before form submission could execute
+- Fixed by adding onInteractOutside={(e) => e.preventDefault()} to all DialogContent components (Projects, Designs, Messages)
+- Fixed secondary bug: Create/Cancel buttons were hidden below scroll area in dialogs
+  - Changed DialogContent from overflow-y-auto to flex flex-col layout
+  - Made only the form area scrollable with overflow-y-auto flex-1 min-h-0
+  - Made DialogFooter always visible with pt-2 border-t mt-2 shrink-0
+- Applied fixes to both Projects and Designs dialog forms
+- Verified project creation works end-to-end through admin panel
+- Clean lint passes
+
+Stage Summary:
+- All 8 demo projects removed - clean slate for user to add their own
+- Critical dialog bug fixed - forms now submit correctly instead of closing
+- Dialog UX improved - action buttons always visible, only form content scrolls
+- Same fixes applied to Projects, Designs, and Messages dialogs

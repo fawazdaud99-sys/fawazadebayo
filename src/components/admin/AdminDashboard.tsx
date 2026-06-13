@@ -211,13 +211,68 @@ function DashboardTab({
   onNavigate: (nav: NavItem) => void;
 }) {
   const [recentMessages, setRecentMessages] = useState<Message[]>([]);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [uploadingProfile, setUploadingProfile] = useState(false);
 
   useEffect(() => {
     fetch('/api/contact')
       .then((r) => (r.ok ? r.json() : []))
       .then(setRecentMessages)
       .catch(() => {});
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => { if (data.profileImage) setProfileImage(data.profileImage); })
+      .catch(() => {});
   }, []);
+
+  const handleProfileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingProfile(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'profile');
+      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+      if (!uploadRes.ok) {
+        toast.error('Image upload failed');
+        setUploadingProfile(false);
+        return;
+      }
+      const uploadData = await uploadRes.json();
+      // Save to settings
+      const saveRes = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'profileImage', value: uploadData.url }),
+      });
+      if (saveRes.ok) {
+        setProfileImage(uploadData.url);
+        toast.success('Profile image updated!');
+      } else {
+        toast.error('Failed to save profile image');
+      }
+    } catch {
+      toast.error('Upload failed. Please try again.');
+    } finally {
+      setUploadingProfile(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveProfile = async () => {
+    try {
+      await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'profileImage', value: '' }),
+      });
+      setProfileImage(null);
+      toast.success('Profile image removed');
+    } catch {
+      toast.error('Failed to remove profile image');
+    }
+  };
 
   const statCards = stats
     ? [
@@ -240,6 +295,39 @@ function DashboardTab({
         {statCards.map((card) => (
           <StatCard key={card.label} {...card} />
         ))}
+      </div>
+
+      {/* Profile Image Upload */}
+      <div className="rounded-xl border border-border/50 bg-card p-4 sm:p-5">
+        <h3 className="font-semibold text-foreground mb-4">Profile Image</h3>
+        <p className="text-xs text-muted-foreground mb-4">This image appears in the About section on your portfolio.</p>
+        <div className="flex items-center gap-5">
+          <div className="relative group">
+            <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#FF7A00]/50 bg-gradient-to-br from-[#FF7A00] via-[#FF7A00]/70 to-[#0a192f] flex items-center justify-center shrink-0">
+              {profileImage ? (
+                <img src={profileImage} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-2xl font-bold text-white/90 select-none">DF</span>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label>
+              <input type="file" accept="image/*" onChange={handleProfileUpload} className="hidden" />
+              <Button asChild disabled={uploadingProfile} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2 cursor-pointer">
+                <span>
+                  {uploadingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  {uploadingProfile ? 'Uploading...' : 'Upload Image'}
+                </span>
+              </Button>
+            </label>
+            {profileImage && (
+              <Button variant="outline" size="sm" onClick={handleRemoveProfile} className="text-destructive hover:text-destructive text-xs h-8">
+                Remove Image
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -488,12 +576,12 @@ function ProjectsTab() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={showForm} onOpenChange={(v) => { if (!v) resetForm(); }}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col" onInteractOutside={(e) => e.preventDefault()}>
           <DialogTitle>{editingProject ? 'Edit Project' : 'Add New Project'}</DialogTitle>
           <DialogDescription>
             {editingProject ? 'Update project details below.' : 'Fill in the details for the new project.'}
           </DialogDescription>
-          <div className="space-y-4 pt-2">
+          <div className="space-y-4 pt-2 overflow-y-auto flex-1 min-h-0 pr-1">
             <div className="space-y-2">
               <Label>Title *</Label>
               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Project title" />
@@ -556,7 +644,7 @@ function ProjectsTab() {
               <Label>{form.published ? 'Published (visible on website)' : 'Draft (hidden from website)'}</Label>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="pt-2 border-t mt-2 shrink-0">
             <Button variant="outline" onClick={resetForm}>Cancel</Button>
             <Button onClick={handleSave} disabled={saving} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white">
               {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
@@ -791,10 +879,10 @@ function DesignsTab() {
       </div>
 
       <Dialog open={showForm} onOpenChange={(v) => { if (!v) resetForm(); }}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col" onInteractOutside={(e) => e.preventDefault()}>
           <DialogTitle>{editingDesign ? 'Edit Design' : 'Add New Design'}</DialogTitle>
           <DialogDescription>{editingDesign ? 'Update design details.' : 'Fill in details for the new design.'}</DialogDescription>
-          <div className="space-y-4 pt-2">
+          <div className="space-y-4 pt-2 overflow-y-auto flex-1 min-h-0 pr-1">
             <div className="space-y-2">
               <Label>Title *</Label>
               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Design title" />
@@ -855,7 +943,7 @@ function DesignsTab() {
               <div className="flex items-center gap-3"><Switch checked={form.featured} onCheckedChange={(v) => setForm({ ...form, featured: v })} /><Label>Featured</Label></div>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="pt-2 border-t mt-2 shrink-0">
             <Button variant="outline" onClick={resetForm}>Cancel</Button>
             <Button onClick={handleSave} disabled={saving} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white">
               {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
@@ -1200,7 +1288,7 @@ function MessagesTab() {
 
       {/* Message Detail Dialog */}
       <Dialog open={!!selectedMessage} onOpenChange={(v) => { if (!v) setSelectedMessage(null); }}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
           {selectedMessage && (
             <>
               <DialogTitle>{selectedMessage.subject}</DialogTitle>

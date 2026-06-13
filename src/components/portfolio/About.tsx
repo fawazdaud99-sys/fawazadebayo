@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import {
   User,
@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Target,
   Briefcase,
+  Camera,
 } from 'lucide-react';
 
 // Quick info data
@@ -38,6 +39,25 @@ export default function About() {
 
   const rightRef = useRef<HTMLDivElement>(null);
   const rightInView = useInView(rightRef, { once: true, margin: '-50px' });
+
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchSettings() {
+      try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profileImage) {
+            setProfileImage(data.profileImage);
+          }
+        }
+      } catch {
+        // Silently handle
+      }
+    }
+    fetchSettings();
+  }, []);
 
   return (
     <section
@@ -73,30 +93,42 @@ export default function About() {
             transition={{ duration: 0.7, ease: 'easeOut' }}
             className="flex flex-col items-center lg:items-end"
           >
-            {/* Profile image placeholder with gradient */}
+            {/* Profile image */}
             <div className="relative group">
               <motion.div
-                className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-2xl overflow-hidden"
-                whileHover={{ scale: 1.02 }}
+                className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-full overflow-hidden border-4 border-[#FF7A00] shadow-xl shadow-[#FF7A00]/20"
+                whileHover={{ scale: 1.03 }}
                 transition={{ duration: 0.3 }}
               >
-                {/* Gradient avatar placeholder */}
-                <div className="w-full h-full bg-gradient-to-br from-[#FF7A00] via-[#FF7A00]/70 to-[#0a192f] flex items-center justify-center">
-                  <span className="text-6xl sm:text-7xl md:text-8xl font-bold text-white/90 select-none">
-                    DF
-                  </span>
-                </div>
+                {profileImage ? (
+                  <img
+                    src={profileImage}
+                    alt="Dauda Fawaz Adebayo"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  /* Gradient avatar placeholder */
+                  <div className="w-full h-full bg-gradient-to-br from-[#FF7A00] via-[#FF7A00]/70 to-[#0a192f] flex items-center justify-center">
+                    <span className="text-6xl sm:text-7xl md:text-8xl font-bold text-white/90 select-none">
+                      DF
+                    </span>
+                  </div>
+                )}
 
-                {/* Decorative overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                {/* Hover overlay for changing image hint */}
+                {profileImage && (
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                    <Camera className="h-8 w-8 text-white/80" />
+                  </div>
+                )}
               </motion.div>
 
-              {/* Orange accent border */}
-              <div className="absolute -bottom-3 -right-3 w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-2xl border-2 border-[#FF7A00]/30 -z-10" />
+              {/* Decorative ring behind */}
+              <div className="absolute -inset-3 rounded-full border-2 border-dashed border-[#FF7A00]/25 -z-10" />
 
               {/* Floating badge */}
               <motion.div
-                className="absolute -bottom-4 -left-4 glass-card rounded-xl px-4 py-3 shadow-lg"
+                className="absolute -bottom-2 left-1/2 -translate-x-1/2 glass-card rounded-xl px-4 py-3 shadow-lg"
                 animate={{ y: [0, -8, 0] }}
                 transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
               >

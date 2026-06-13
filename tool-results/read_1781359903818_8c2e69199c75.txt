@@ -1,0 +1,1744 @@
+     1→'use client';
+     2→
+     3→import { useEffect, useState, useCallback } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import { useSession } from 'next-auth/react';
+     6→import {
+     7→  X,
+     8→  LayoutDashboard,
+     9→  FolderKanban,
+    10→  Palette,
+    11→  FileText,
+    12→  MessageSquare,
+    13→  Image as ImageIcon,
+    14→  Plus,
+    15→  Trash2,
+    16→  Pencil,
+    17→  Eye,
+    18→  EyeOff,
+    19→  Download,
+    20→  Upload,
+    21→  Search,
+    22→  ChevronRight,
+    23→  Star,
+    24→  StarOff,
+    25→  Briefcase,
+    26→  Mail,
+    27→  Users,
+    28→  ArrowUpRight,
+    29→  Loader2,
+    30→  Check,
+    31→  ExternalLink,
+    32→  Github,
+    33→  Monitor,
+    34→  Smartphone,
+    35→  FolderOpen,
+    36→} from 'lucide-react';
+    37→import { Button } from '@/components/ui/button';
+    38→import { Input } from '@/components/ui/input';
+    39→import { Textarea } from '@/components/ui/textarea';
+    40→import { Label } from '@/components/ui/label';
+    41→import { Badge } from '@/components/ui/badge';
+    42→import { Switch } from '@/components/ui/switch';
+    43→import { Separator } from '@/components/ui/separator';
+    44→import { ScrollArea } from '@/components/ui/scroll-area';
+    45→import {
+    46→  Dialog,
+    47→  DialogContent,
+    48→  DialogTitle,
+    49→  DialogDescription,
+    50→  DialogFooter,
+    51→} from '@/components/ui/dialog';
+    52→import {
+    53→  AlertDialog,
+    54→  AlertDialogAction,
+    55→  AlertDialogCancel,
+    56→  AlertDialogContent,
+    57→  AlertDialogDescription,
+    58→  AlertDialogFooter,
+    59→  AlertDialogHeader,
+    60→  AlertDialogTitle,
+    61→} from '@/components/ui/alert-dialog';
+    62→import {
+    63→  Select,
+    64→  SelectContent,
+    65→  SelectItem,
+    66→  SelectTrigger,
+    67→  SelectValue,
+    68→} from '@/components/ui/select';
+    69→import { toast } from 'sonner';
+    70→
+    71→// ─── Types ────────────────────────────────────────────────────────
+    72→interface Stats {
+    73→  totalProjects: number;
+    74→  publishedProjects: number;
+    75→  totalDesigns: number;
+    76→  publishedDesigns: number;
+    77→  totalMessages: number;
+    78→  unreadMessages: number;
+    79→  totalCVDownloads: number;
+    80→  totalCVs: number;
+    81→  totalMedia: number;
+    82→  todayVisitors: number;
+    83→}
+    84→
+    85→interface Project {
+    86→  id: string;
+    87→  title: string;
+    88→  description: string;
+    89→  technologies: string;
+    90→  category: string;
+    91→  githubUrl: string | null;
+    92→  liveUrl: string | null;
+    93→  coverImage: string | null;
+    94→  galleryImages: string;
+    95→  animationStyle: string;
+    96→  published: boolean;
+    97→  order: number;
+    98→  createdAt: string;
+    99→}
+   100→
+   101→interface Design {
+   102→  id: string;
+   103→  title: string;
+   104→  description: string | null;
+   105→  category: string;
+   106→  tags: string;
+   107→  images: string;
+   108→  featured: boolean;
+   109→  published: boolean;
+   110→  order: number;
+   111→  createdAt: string;
+   112→}
+   113→
+   114→interface CVData {
+   115→  id: string;
+   116→  filename: string;
+   117→  originalName: string;
+   118→  version: string;
+   119→  active: boolean;
+   120→  downloadCount: number;
+   121→  createdAt: string;
+   122→}
+   123→
+   124→interface Message {
+   125→  id: string;
+   126→  name: string;
+   127→  email: string;
+   128→  subject: string;
+   129→  message: string;
+   130→  read: boolean;
+   131→  createdAt: string;
+   132→}
+   133→
+   134→interface MediaFile {
+   135→  id: string;
+   136→  filename: string;
+   137→  originalName: string;
+   138→  mimeType: string;
+   139→  size: number;
+   140→  folder: string;
+   141→  altText: string | null;
+   142→  createdAt: string;
+   143→}
+   144→
+   145→type NavItem = 'dashboard' | 'projects' | 'designs' | 'cv' | 'messages' | 'media';
+   146→
+   147→// ─── Nav config ───────────────────────────────────────────────────
+   148→const navItems: { id: NavItem; label: string; icon: React.ElementType }[] = [
+   149→  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+   150→  { id: 'projects', label: 'Projects', icon: FolderKanban },
+   151→  { id: 'designs', label: 'Designs', icon: Palette },
+   152→  { id: 'cv', label: 'CV', icon: FileText },
+   153→  { id: 'messages', label: 'Messages', icon: MessageSquare },
+   154→  { id: 'media', label: 'Media', icon: ImageIcon },
+   155→];
+   156→
+   157→// ─── Helpers ──────────────────────────────────────────────────────
+   158→function formatDate(dateStr: string) {
+   159→  return new Date(dateStr).toLocaleDateString('en-US', {
+   160→    month: 'short',
+   161→    day: 'numeric',
+   162→    year: 'numeric',
+   163→  });
+   164→}
+   165→
+   166→function formatSize(bytes: number) {
+   167→  if (bytes < 1024) return `${bytes} B`;
+   168→  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+   169→  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+   170→}
+   171→
+   172→// ─── Stat Card ────────────────────────────────────────────────────
+   173→function StatCard({
+   174→  label,
+   175→  value,
+   176→  icon: Icon,
+   177→  color,
+   178→}: {
+   179→  label: string;
+   180→  value: number;
+   181→  icon: React.ElementType;
+   182→  color: string;
+   183→}) {
+   184→  return (
+   185→    <motion.div
+   186→      initial={{ opacity: 0, y: 20 }}
+   187→      animate={{ opacity: 1, y: 0 }}
+   188→      className="rounded-xl border border-border/50 bg-card p-4 sm:p-5"
+   189→    >
+   190→      <div className="flex items-center justify-between mb-3">
+   191→        <div
+   192→          className="flex h-10 w-10 items-center justify-center rounded-lg"
+   193→          style={{ backgroundColor: `${color}15`, color }}
+   194→        >
+   195→          <Icon className="h-5 w-5" />
+   196→        </div>
+   197→        <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+   198→      </div>
+   199→      <p className="text-2xl font-bold text-foreground">{value}</p>
+   200→      <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+   201→    </motion.div>
+   202→  );
+   203→}
+   204→
+   205→// ─── Dashboard Tab ────────────────────────────────────────────────
+   206→function DashboardTab({
+   207→  stats,
+   208→  onNavigate,
+   209→}: {
+   210→  stats: Stats | null;
+   211→  onNavigate: (nav: NavItem) => void;
+   212→}) {
+   213→  const [recentMessages, setRecentMessages] = useState<Message[]>([]);
+   214→  const [profileImage, setProfileImage] = useState<string | null>(null);
+   215→  const [uploadingProfile, setUploadingProfile] = useState(false);
+   216→
+   217→  useEffect(() => {
+   218→    fetch('/api/contact')
+   219→      .then((r) => (r.ok ? r.json() : []))
+   220→      .then(setRecentMessages)
+   221→      .catch(() => {});
+   222→    fetch('/api/settings')
+   223→      .then((r) => (r.ok ? r.json() : {}))
+   224→      .then((data) => { if (data.profileImage) setProfileImage(data.profileImage); })
+   225→      .catch(() => {});
+   226→  }, []);
+   227→
+   228→  const handleProfileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   229→    const file = e.target.files?.[0];
+   230→    if (!file) return;
+   231→    setUploadingProfile(true);
+   232→    try {
+   233→      const formData = new FormData();
+   234→      formData.append('file', file);
+   235→      formData.append('folder', 'profile');
+   236→      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+   237→      if (!uploadRes.ok) {
+   238→        toast.error('Image upload failed');
+   239→        setUploadingProfile(false);
+   240→        return;
+   241→      }
+   242→      const uploadData = await uploadRes.json();
+   243→      // Save to settings
+   244→      const saveRes = await fetch('/api/settings', {
+   245→        method: 'PUT',
+   246→        headers: { 'Content-Type': 'application/json' },
+   247→        body: JSON.stringify({ key: 'profileImage', value: uploadData.url }),
+   248→      });
+   249→      if (saveRes.ok) {
+   250→        setProfileImage(uploadData.url);
+   251→        toast.success('Profile image updated!');
+   252→      } else {
+   253→        toast.error('Failed to save profile image');
+   254→      }
+   255→    } catch {
+   256→      toast.error('Upload failed. Please try again.');
+   257→    } finally {
+   258→      setUploadingProfile(false);
+   259→      e.target.value = '';
+   260→    }
+   261→  };
+   262→
+   263→  const handleRemoveProfile = async () => {
+   264→    try {
+   265→      await fetch('/api/settings', {
+   266→        method: 'PUT',
+   267→        headers: { 'Content-Type': 'application/json' },
+   268→        body: JSON.stringify({ key: 'profileImage', value: '' }),
+   269→      });
+   270→      setProfileImage(null);
+   271→      toast.success('Profile image removed');
+   272→    } catch {
+   273→      toast.error('Failed to remove profile image');
+   274→    }
+   275→  };
+   276→
+   277→  const statCards = stats
+   278→    ? [
+   279→        { label: 'Total Projects', value: stats.totalProjects, icon: FolderKanban, color: '#FF7A00' },
+   280→        { label: 'Total Designs', value: stats.totalDesigns, icon: Palette, color: '#8b5cf6' },
+   281→        { label: 'Total Messages', value: stats.totalMessages, icon: MessageSquare, color: '#22c55e' },
+   282→        { label: 'CV Downloads', value: stats.totalCVDownloads, icon: Download, color: '#3b82f6' },
+   283→        { label: 'Today Visitors', value: stats.todayVisitors, icon: Users, color: '#f59e0b' },
+   284→      ]
+   285→    : [];
+   286→
+   287→  return (
+   288→    <div className="space-y-6">
+   289→      <h2 className="text-xl sm:text-2xl font-bold text-foreground">
+   290→        Dashboard Overview
+   291→      </h2>
+   292→
+   293→      {/* Stat Cards Grid */}
+   294→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+   295→        {statCards.map((card) => (
+   296→          <StatCard key={card.label} {...card} />
+   297→        ))}
+   298→      </div>
+   299→
+   300→      {/* Profile Image Upload */}
+   301→      <div className="rounded-xl border border-border/50 bg-card p-4 sm:p-5">
+   302→        <h3 className="font-semibold text-foreground mb-4">Profile Image</h3>
+   303→        <p className="text-xs text-muted-foreground mb-4">This image appears in the About section on your portfolio.</p>
+   304→        <div className="flex items-center gap-5">
+   305→          <div className="relative group">
+   306→            <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#FF7A00]/50 bg-gradient-to-br from-[#FF7A00] via-[#FF7A00]/70 to-[#0a192f] flex items-center justify-center shrink-0">
+   307→              {profileImage ? (
+   308→                <img src={profileImage} alt="Profile" className="w-full h-full object-cover" />
+   309→              ) : (
+   310→                <span className="text-2xl font-bold text-white/90 select-none">DF</span>
+   311→              )}
+   312→            </div>
+   313→          </div>
+   314→          <div className="flex flex-col gap-2">
+   315→            <label>
+   316→              <input type="file" accept="image/*" onChange={handleProfileUpload} className="hidden" />
+   317→              <Button asChild disabled={uploadingProfile} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2 cursor-pointer">
+   318→                <span>
+   319→                  {uploadingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+   320→                  {uploadingProfile ? 'Uploading...' : 'Upload Image'}
+   321→                </span>
+   322→              </Button>
+   323→            </label>
+   324→            {profileImage && (
+   325→              <Button variant="outline" size="sm" onClick={handleRemoveProfile} className="text-destructive hover:text-destructive text-xs h-8">
+   326→                Remove Image
+   327→              </Button>
+   328→            )}
+   329→          </div>
+   330→        </div>
+   331→      </div>
+   332→
+   333→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   334→        {/* Recent Messages */}
+   335→        <div className="rounded-xl border border-border/50 bg-card p-4 sm:p-5">
+   336→          <div className="flex items-center justify-between mb-4">
+   337→            <h3 className="font-semibold text-foreground">Recent Messages</h3>
+   338→            <Button
+   339→              variant="ghost"
+   340→              size="sm"
+   341→              onClick={() => onNavigate('messages')}
+   342→              className="text-[#FF7A00] hover:text-[#FF7A00]/80 text-xs"
+   343→            >
+   344→              View All <ChevronRight className="h-3 w-3 ml-1" />
+   345→            </Button>
+   346→          </div>
+   347→          <div className="space-y-3 max-h-80 overflow-y-auto">
+   348→            {recentMessages.length === 0 ? (
+   349→              <p className="text-sm text-muted-foreground text-center py-6">
+   350→                No messages yet
+   351→              </p>
+   352→            ) : (
+   353→              recentMessages.slice(0, 5).map((msg) => (
+   354→                <div
+   355→                  key={msg.id}
+   356→                  className="flex items-start gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+   357→                >
+   358→                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FF7A00]/10 text-[#FF7A00] text-xs font-bold">
+   359→                    {msg.name.charAt(0).toUpperCase()}
+   360→                  </div>
+   361→                  <div className="flex-1 min-w-0">
+   362→                    <div className="flex items-center gap-2">
+   363→                      <span className="text-sm font-medium text-foreground truncate">
+   364→                        {msg.name}
+   365→                      </span>
+   366→                      {!msg.read && (
+   367→                        <span className="h-2 w-2 rounded-full bg-[#FF7A00]" />
+   368→                      )}
+   369→                    </div>
+   370→                    <p className="text-xs text-muted-foreground truncate">
+   371→                      {msg.subject}
+   372→                    </p>
+   373→                    <p className="text-xs text-muted-foreground/60 mt-0.5">
+   374→                      {formatDate(msg.createdAt)}
+   375→                    </p>
+   376→                  </div>
+   377→                </div>
+   378→              ))
+   379→            )}
+   380→          </div>
+   381→        </div>
+   382→
+   383→        {/* Quick Actions */}
+   384→        <div className="rounded-xl border border-border/50 bg-card p-4 sm:p-5">
+   385→          <h3 className="font-semibold text-foreground mb-4">Quick Actions</h3>
+   386→          <div className="grid grid-cols-2 gap-3">
+   387→            {[
+   388→              { label: 'Add Project', icon: FolderKanban, nav: 'projects' as NavItem, color: '#FF7A00' },
+   389→              { label: 'Upload Design', icon: Palette, nav: 'designs' as NavItem, color: '#8b5cf6' },
+   390→              { label: 'Manage CV', icon: FileText, nav: 'cv' as NavItem, color: '#3b82f6' },
+   391→              { label: 'View Messages', icon: MessageSquare, nav: 'messages' as NavItem, color: '#22c55e' },
+   392→              { label: 'Upload Media', icon: ImageIcon, nav: 'media' as NavItem, color: '#f59e0b' },
+   393→              { label: 'All Projects', icon: Briefcase, nav: 'projects' as NavItem, color: '#ec4899' },
+   394→            ].map((action) => (
+   395→              <Button
+   396→                key={action.label}
+   397→                variant="outline"
+   398→                className="h-auto py-4 flex flex-col items-center gap-2 hover:border-[#FF7A00]/30 hover:bg-[#FF7A00]/5 transition-colors"
+   399→                onClick={() => onNavigate(action.nav)}
+   400→              >
+   401→                <div
+   402→                  className="flex h-8 w-8 items-center justify-center rounded-lg"
+   403→                  style={{ backgroundColor: `${action.color}15`, color: action.color }}
+   404→                >
+   405→                  <action.icon className="h-4 w-4" />
+   406→                </div>
+   407→                <span className="text-xs font-medium">{action.label}</span>
+   408→              </Button>
+   409→            ))}
+   410→          </div>
+   411→        </div>
+   412→      </div>
+   413→    </div>
+   414→  );
+   415→}
+   416→
+   417→// ─── Projects Tab ─────────────────────────────────────────────────
+   418→function ProjectsTab() {
+   419→  const [projects, setProjects] = useState<Project[]>([]);
+   420→  const [loading, setLoading] = useState(true);
+   421→  const [showForm, setShowForm] = useState(false);
+   422→  const [editingProject, setEditingProject] = useState<Project | null>(null);
+   423→  const [deleteId, setDeleteId] = useState<string | null>(null);
+   424→  const [saving, setSaving] = useState(false);
+   425→
+   426→  const [form, setForm] = useState({
+   427→    title: '',
+   428→    description: '',
+   429→    technologies: '',
+   430→    category: 'web',
+   431→    githubUrl: '',
+   432→    liveUrl: '',
+   433→    coverImage: '',
+   434→    published: true,
+   435→  });
+   436→  const [uploadingCover, setUploadingCover] = useState(false);
+   437→
+   438→  const fetchProjects = useCallback(async () => {
+   439→    try {
+   440→      const res = await fetch('/api/projects/all');
+   441→      if (res.ok) setProjects(await res.json());
+   442→    } catch {
+   443→      /* noop */
+   444→    } finally {
+   445→      setLoading(false);
+   446→    }
+   447→  }, []);
+   448→
+   449→  useEffect(() => {
+   450→    fetchProjects();
+   451→  }, [fetchProjects]);
+   452→
+   453→  const resetForm = () => {
+   454→    setForm({ title: '', description: '', technologies: '', category: 'web', githubUrl: '', liveUrl: '', coverImage: '', published: true });
+   455→    setEditingProject(null);
+   456→    setShowForm(false);
+   457→  };
+   458→
+   459→  const openEdit = (p: Project) => {
+   460→    setForm({
+   461→      title: p.title,
+   462→      description: p.description,
+   463→      technologies: p.technologies,
+   464→      category: p.category,
+   465→      githubUrl: p.githubUrl || '',
+   466→      liveUrl: p.liveUrl || '',
+   467→      coverImage: p.coverImage || '',
+   468→      published: p.published,
+   469→    });
+   470→    setEditingProject(p);
+   471→    setShowForm(true);
+   472→  };
+   473→
+   474→  const handleSave = async () => {
+   475→    if (!form.title || !form.description) {
+   476→      toast.error('Title and description are required');
+   477→      return;
+   478→    }
+   479→    setSaving(true);
+   480→    try {
+   481→      const url = editingProject ? `/api/projects/${editingProject.id}` : '/api/projects';
+   482→      const method = editingProject ? 'PUT' : 'POST';
+   483→      const res = await fetch(url, {
+   484→        method,
+   485→        headers: { 'Content-Type': 'application/json' },
+   486→        body: JSON.stringify(form),
+   487→      });
+   488→      if (res.ok) {
+   489→        toast.success(editingProject ? 'Project updated' : 'Project created');
+   490→        resetForm();
+   491→        fetchProjects();
+   492→      } else {
+   493→        toast.error('Failed to save project');
+   494→      }
+   495→    } catch {
+   496→      toast.error('Something went wrong');
+   497→    } finally {
+   498→      setSaving(false);
+   499→    }
+   500→  };
+   501→
+   502→  const handleDelete = async () => {
+   503→    if (!deleteId) return;
+   504→    try {
+   505→      const res = await fetch(`/api/projects/${deleteId}`, { method: 'DELETE' });
+   506→      if (res.ok) {
+   507→        toast.success('Project deleted');
+   508→        fetchProjects();
+   509→      } else {
+   510→        toast.error('Failed to delete');
+   511→      }
+   512→    } catch {
+   513→      toast.error('Something went wrong');
+   514→    } finally {
+   515→      setDeleteId(null);
+   516→    }
+   517→  };
+   518→
+   519→  const togglePublished = async (p: Project) => {
+   520→    try {
+   521→      const res = await fetch(`/api/projects/${p.id}`, {
+   522→        method: 'PUT',
+   523→        headers: { 'Content-Type': 'application/json' },
+   524→        body: JSON.stringify({ published: !p.published }),
+   525→      });
+   526→      if (res.ok) fetchProjects();
+   527→    } catch {
+   528→      toast.error('Failed to update');
+   529→    }
+   530→  };
+   531→
+   532→  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   533→    const file = e.target.files?.[0];
+   534→    if (!file) return;
+   535→    setUploadingCover(true);
+   536→    try {
+   537→      const formData = new FormData();
+   538→      formData.append('file', file);
+   539→      formData.append('folder', 'projects');
+   540→      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+   541→      if (!uploadRes.ok) {
+   542→        const errData = await uploadRes.json().catch(() => ({}));
+   543→        toast.error(errData.error || 'Image upload failed');
+   544→        setUploadingCover(false);
+   545→        return;
+   546→      }
+   547→      const uploadData = await uploadRes.json();
+   548→      setForm({ ...form, coverImage: uploadData.url });
+   549→      toast.success('Cover image uploaded');
+   550→    } catch (err) {
+   551→      console.error('Cover upload error:', err);
+   552→      toast.error('Upload failed. Please try again.');
+   553→    } finally {
+   554→      setUploadingCover(false);
+   555→      e.target.value = '';
+   556→    }
+   557→  };
+   558→
+   559→  const categoryIcon = (cat: string) => {
+   560→    if (cat === 'mobile') return <Smartphone className="h-4 w-4" />;
+   561→    if (cat === 'desktop') return <Monitor className="h-4 w-4" />;
+   562→    return <FolderOpen className="h-4 w-4" />;
+   563→  };
+   564→
+   565→  return (
+   566→    <div className="space-y-6">
+   567→      <div className="flex items-center justify-between">
+   568→        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Projects</h2>
+   569→        <Button
+   570→          onClick={() => { resetForm(); setShowForm(true); }}
+   571→          className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2"
+   572→        >
+   573→          <Plus className="h-4 w-4" /> Add Project
+   574→        </Button>
+   575→      </div>
+   576→
+   577→      {/* Add/Edit Dialog */}
+   578→      <Dialog open={showForm} onOpenChange={(v) => { if (!v) resetForm(); }}>
+   579→        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
+   580→          <DialogTitle>{editingProject ? 'Edit Project' : 'Add New Project'}</DialogTitle>
+   581→          <DialogDescription>
+   582→            {editingProject ? 'Update project details below.' : 'Fill in the details for the new project.'}
+   583→          </DialogDescription>
+   584→          <div className="space-y-4 pt-2">
+   585→            <div className="space-y-2">
+   586→              <Label>Title *</Label>
+   587→              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Project title" />
+   588→            </div>
+   589→            <div className="space-y-2">
+   590→              <Label>Description *</Label>
+   591→              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Project description" rows={3} />
+   592→            </div>
+   593→            <div className="grid grid-cols-2 gap-4">
+   594→              <div className="space-y-2">
+   595→                <Label>Technologies</Label>
+   596→                <Input value={form.technologies} onChange={(e) => setForm({ ...form, technologies: e.target.value })} placeholder="React, Node.js, ..." />
+   597→              </div>
+   598→              <div className="space-y-2">
+   599→                <Label>Category</Label>
+   600→                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+   601→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   602→                  <SelectContent>
+   603→                    <SelectItem value="web">Web</SelectItem>
+   604→                    <SelectItem value="mobile">Mobile</SelectItem>
+   605→                    <SelectItem value="desktop">Desktop</SelectItem>
+   606→                  </SelectContent>
+   607→                </Select>
+   608→              </div>
+   609→            </div>
+   610→            <div className="grid grid-cols-2 gap-4">
+   611→              <div className="space-y-2">
+   612→                <Label>GitHub URL</Label>
+   613→                <Input value={form.githubUrl} onChange={(e) => setForm({ ...form, githubUrl: e.target.value })} placeholder="https://github.com/..." />
+   614→              </div>
+   615→              <div className="space-y-2">
+   616→                <Label>Live URL</Label>
+   617→                <Input value={form.liveUrl} onChange={(e) => setForm({ ...form, liveUrl: e.target.value })} placeholder="https://..." />
+   618→              </div>
+   619→            </div>
+   620→            <div className="space-y-2">
+   621→              <Label>Cover Image</Label>
+   622→              <div className="flex items-center gap-3">
+   623→                <label>
+   624→                  <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
+   625→                  <Button asChild disabled={uploadingCover} variant="outline" className="gap-2 cursor-pointer">
+   626→                    <span>
+   627→                      {uploadingCover ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+   628→                      {uploadingCover ? 'Uploading...' : 'Upload Image'}
+   629→                    </span>
+   630→                  </Button>
+   631→                </label>
+   632→                {form.coverImage && (
+   633→                  <div className="flex items-center gap-2">
+   634→                    <img src={form.coverImage} alt="Cover preview" className="h-10 w-16 object-cover rounded-md border" />
+   635→                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setForm({ ...form, coverImage: '' })}>
+   636→                      <X className="h-3.5 w-3.5" />
+   637→                    </Button>
+   638→                  </div>
+   639→                )}
+   640→              </div>
+   641→            </div>
+   642→            <div className="flex items-center gap-3">
+   643→              <Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} />
+   644→              <Label>{form.published ? 'Published (visible on website)' : 'Draft (hidden from website)'}</Label>
+   645→            </div>
+   646→          </div>
+   647→          <DialogFooter>
+   648→            <Button variant="outline" onClick={resetForm}>Cancel</Button>
+   649→            <Button onClick={handleSave} disabled={saving} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white">
+   650→              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+   651→              {editingProject ? 'Update' : 'Create'}
+   652→            </Button>
+   653→          </DialogFooter>
+   654→        </DialogContent>
+   655→      </Dialog>
+   656→
+   657→      {/* Delete Confirmation */}
+   658→      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+   659→        <AlertDialogContent>
+   660→          <AlertDialogHeader>
+   661→            <AlertDialogTitle>Delete Project?</AlertDialogTitle>
+   662→            <AlertDialogDescription>This action cannot be undone. The project will be permanently removed.</AlertDialogDescription>
+   663→          </AlertDialogHeader>
+   664→          <AlertDialogFooter>
+   665→            <AlertDialogCancel>Cancel</AlertDialogCancel>
+   666→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">Delete</AlertDialogAction>
+   667→          </AlertDialogFooter>
+   668→        </AlertDialogContent>
+   669→      </AlertDialog>
+   670→
+   671→      {/* Projects List */}
+   672→      {loading ? (
+   673→        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-[#FF7A00]" /></div>
+   674→      ) : projects.length === 0 ? (
+   675→        <div className="text-center py-12">
+   676→          <FolderKanban className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+   677→          <p className="text-muted-foreground">No projects yet</p>
+   678→        </div>
+   679→      ) : (
+   680→        <div className="space-y-3">
+   681→          {projects.map((p) => (
+   682→            <div key={p.id} className={`rounded-xl border bg-card p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors ${p.published ? 'border-border/50' : 'border-amber-500/50 border-dashed'}`}>
+   683→              {!p.published && (
+   684→                <div className="bg-amber-500/90 text-white text-xs font-semibold text-center py-1 px-3 rounded-md flex items-center justify-center gap-1.5 sm:mr-2 shrink-0">
+   685→                  <EyeOff className="h-3 w-3" /> Draft
+   686→                </div>
+   687→              )}
+   688→              <div className="flex items-center gap-3 flex-1 min-w-0">
+   689→                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FF7A00]/10 text-[#FF7A00]">
+   690→                  {categoryIcon(p.category)}
+   691→                </div>
+   692→                <div className="flex-1 min-w-0">
+   693→                  <div className="flex items-center gap-2">
+   694→                    <h4 className="font-medium text-foreground truncate">{p.title}</h4>
+   695→                    <Badge variant={p.published ? 'default' : 'secondary'} className={`text-xs shrink-0 ${p.published ? 'bg-[#FF7A00] text-white' : 'bg-amber-500/10 text-amber-600 border-amber-500/30'}`}>
+   696→                      {p.published ? 'Published' : 'Draft'}
+   697→                    </Badge>
+   698→                  </div>
+   699→                  <p className="text-xs text-muted-foreground truncate">{p.description}</p>
+   700→                </div>
+   701→              </div>
+   702→              <div className="flex items-center gap-2 shrink-0">
+   703→                {!p.published && (
+   704→                  <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-white gap-1.5 h-7 text-xs" onClick={() => togglePublished(p)}>
+   705→                    <Eye className="h-3.5 w-3.5" /> Publish
+   706→                  </Button>
+   707→                )}
+   708→                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => togglePublished(p)} title={p.published ? 'Unpublish' : 'Publish'}>
+   709→                  {p.published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   710→                </Button>
+   711→                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(p)}>
+   712→                  <Pencil className="h-4 w-4" />
+   713→                </Button>
+   714→                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteId(p.id)}>
+   715→                  <Trash2 className="h-4 w-4" />
+   716→                </Button>
+   717→              </div>
+   718→            </div>
+   719→          ))}
+   720→        </div>
+   721→      )}
+   722→    </div>
+   723→  );
+   724→}
+   725→
+   726→// ─── Designs Tab ──────────────────────────────────────────────────
+   727→function DesignsTab() {
+   728→  const [designs, setDesigns] = useState<Design[]>([]);
+   729→  const [loading, setLoading] = useState(true);
+   730→  const [showForm, setShowForm] = useState(false);
+   731→  const [editingDesign, setEditingDesign] = useState<Design | null>(null);
+   732→  const [deleteId, setDeleteId] = useState<string | null>(null);
+   733→  const [saving, setSaving] = useState(false);
+   734→
+   735→  const [form, setForm] = useState({
+   736→    title: '',
+   737→    description: '',
+   738→    category: 'ui-ux',
+   739→    tags: '',
+   740→    images: [] as string[],
+   741→    published: true,
+   742→    featured: false,
+   743→  });
+   744→  const [uploadingImage, setUploadingImage] = useState(false);
+   745→
+   746→  const fetchDesigns = useCallback(async () => {
+   747→    try {
+   748→      const res = await fetch('/api/designs/all');
+   749→      if (res.ok) setDesigns(await res.json());
+   750→    } catch {
+   751→      /* noop */
+   752→    } finally {
+   753→      setLoading(false);
+   754→    }
+   755→  }, []);
+   756→
+   757→  useEffect(() => {
+   758→    fetchDesigns();
+   759→  }, [fetchDesigns]);
+   760→
+   761→  const resetForm = () => {
+   762→    setForm({ title: '', description: '', category: 'ui-ux', tags: '', images: [], published: true, featured: false });
+   763→    setEditingDesign(null);
+   764→    setShowForm(false);
+   765→  };
+   766→
+   767→  const openEdit = (d: Design) => {
+   768→    setForm({
+   769→      title: d.title,
+   770→      description: d.description || '',
+   771→      category: d.category,
+   772→      tags: d.tags ? JSON.parse(d.tags).join(', ') : '',
+   773→      images: d.images ? JSON.parse(d.images) : [],
+   774→      published: d.published,
+   775→      featured: d.featured,
+   776→    });
+   777→    setEditingDesign(d);
+   778→    setShowForm(true);
+   779→  };
+   780→
+   781→  const handleSave = async () => {
+   782→    if (!form.title) { toast.error('Title is required'); return; }
+   783→    setSaving(true);
+   784→    try {
+   785→      const payload = {
+   786→        ...form,
+   787→        tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
+   788→        images: form.images,
+   789→      };
+   790→      const url = editingDesign ? `/api/designs/${editingDesign.id}` : '/api/designs';
+   791→      const method = editingDesign ? 'PUT' : 'POST';
+   792→      const res = await fetch(url, {
+   793→        method,
+   794→        headers: { 'Content-Type': 'application/json' },
+   795→        body: JSON.stringify(payload),
+   796→      });
+   797→      if (res.ok) {
+   798→        toast.success(editingDesign ? 'Design updated' : 'Design created');
+   799→        resetForm();
+   800→        fetchDesigns();
+   801→      } else {
+   802→        toast.error('Failed to save design');
+   803→      }
+   804→    } catch {
+   805→      toast.error('Something went wrong');
+   806→    } finally {
+   807→      setSaving(false);
+   808→    }
+   809→  };
+   810→
+   811→  const handleDelete = async () => {
+   812→    if (!deleteId) return;
+   813→    try {
+   814→      const res = await fetch(`/api/designs/${deleteId}`, { method: 'DELETE' });
+   815→      if (res.ok) { toast.success('Design deleted'); fetchDesigns(); }
+   816→      else toast.error('Failed to delete');
+   817→    } catch {
+   818→      toast.error('Something went wrong');
+   819→    } finally {
+   820→      setDeleteId(null);
+   821→    }
+   822→  };
+   823→
+   824→  const toggleField = async (d: Design, field: 'published' | 'featured') => {
+   825→    try {
+   826→      const res = await fetch(`/api/designs/${d.id}`, {
+   827→        method: 'PUT',
+   828→        headers: { 'Content-Type': 'application/json' },
+   829→        body: JSON.stringify({ [field]: !d[field] }),
+   830→      });
+   831→      if (res.ok) fetchDesigns();
+   832→    } catch {
+   833→      toast.error('Failed to update');
+   834→    }
+   835→  };
+   836→
+   837→  const handleDesignImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   838→    const files = e.target.files;
+   839→    if (!files || files.length === 0) return;
+   840→    setUploadingImage(true);
+   841→    let successCount = 0;
+   842→    let failCount = 0;
+   843→    try {
+   844→      for (const file of Array.from(files)) {
+   845→        const formData = new FormData();
+   846→        formData.append('file', file);
+   847→        formData.append('folder', 'designs');
+   848→        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+   849→        if (!uploadRes.ok) {
+   850→          failCount++;
+   851→          continue;
+   852→        }
+   853→        const uploadData = await uploadRes.json();
+   854→        setForm((prev) => ({ ...prev, images: [...prev.images, uploadData.url] }));
+   855→        successCount++;
+   856→      }
+   857→      if (successCount > 0) toast.success(`${successCount} image(s) uploaded`);
+   858→      if (failCount > 0) toast.error(`${failCount} image(s) failed to upload`);
+   859→    } catch (err) {
+   860→      console.error('Design image upload error:', err);
+   861→      toast.error('Upload failed. Please try again.');
+   862→    } finally {
+   863→      setUploadingImage(false);
+   864→      e.target.value = '';
+   865→    }
+   866→  };
+   867→
+   868→  const removeDesignImage = (index: number) => {
+   869→    setForm((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+   870→  };
+   871→
+   872→  return (
+   873→    <div className="space-y-6">
+   874→      <div className="flex items-center justify-between">
+   875→        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Designs</h2>
+   876→        <Button onClick={() => { resetForm(); setShowForm(true); }} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2">
+   877→          <Plus className="h-4 w-4" /> Add Design
+   878→        </Button>
+   879→      </div>
+   880→
+   881→      <Dialog open={showForm} onOpenChange={(v) => { if (!v) resetForm(); }}>
+   882→        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
+   883→          <DialogTitle>{editingDesign ? 'Edit Design' : 'Add New Design'}</DialogTitle>
+   884→          <DialogDescription>{editingDesign ? 'Update design details.' : 'Fill in details for the new design.'}</DialogDescription>
+   885→          <div className="space-y-4 pt-2">
+   886→            <div className="space-y-2">
+   887→              <Label>Title *</Label>
+   888→              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Design title" />
+   889→            </div>
+   890→            <div className="space-y-2">
+   891→              <Label>Description</Label>
+   892→              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Design description" rows={3} />
+   893→            </div>
+   894→            <div className="grid grid-cols-2 gap-4">
+   895→              <div className="space-y-2">
+   896→                <Label>Category</Label>
+   897→                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+   898→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   899→                  <SelectContent>
+   900→                    <SelectItem value="ui-ux">UI/UX</SelectItem>
+   901→                    <SelectItem value="branding">Branding</SelectItem>
+   902→                    <SelectItem value="graphic-design">Graphic Design</SelectItem>
+   903→                  </SelectContent>
+   904→                </Select>
+   905→              </div>
+   906→              <div className="space-y-2">
+   907→                <Label>Tags</Label>
+   908→                <Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="tag1, tag2, ..." />
+   909→              </div>
+   910→            </div>
+   911→            <div className="space-y-2">
+   912→              <Label>Images</Label>
+   913→              <div className="flex items-center gap-3 flex-wrap">
+   914→                <label>
+   915→                  <input type="file" accept="image/*" multiple onChange={handleDesignImageUpload} className="hidden" />
+   916→                  <Button asChild disabled={uploadingImage} variant="outline" className="gap-2 cursor-pointer">
+   917→                    <span>
+   918→                      {uploadingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+   919→                      {uploadingImage ? 'Uploading...' : 'Upload Images'}
+   920→                    </span>
+   921→                  </Button>
+   922→                </label>
+   923→              </div>
+   924→              {form.images.length > 0 && (
+   925→                <div className="flex flex-wrap gap-2 mt-2">
+   926→                  {form.images.map((img, idx) => (
+   927→                    <div key={idx} className="relative group">
+   928→                      <img src={img} alt={`Design image ${idx + 1}`} className="h-16 w-20 object-cover rounded-md border" />
+   929→                      <button
+   930→                        type="button"
+   931→                        onClick={() => removeDesignImage(idx)}
+   932→                        className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+   933→                      >
+   934→                        <X className="h-3 w-3" />
+   935→                      </button>
+   936→                    </div>
+   937→                  ))}
+   938→                </div>
+   939→              )}
+   940→            </div>
+   941→            <div className="flex items-center gap-6">
+   942→              <div className="flex items-center gap-3"><Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} /><Label>{form.published ? 'Published (visible on website)' : 'Draft (hidden from website)'}</Label></div>
+   943→              <div className="flex items-center gap-3"><Switch checked={form.featured} onCheckedChange={(v) => setForm({ ...form, featured: v })} /><Label>Featured</Label></div>
+   944→            </div>
+   945→          </div>
+   946→          <DialogFooter>
+   947→            <Button variant="outline" onClick={resetForm}>Cancel</Button>
+   948→            <Button onClick={handleSave} disabled={saving} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white">
+   949→              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+   950→              {editingDesign ? 'Update' : 'Create'}
+   951→            </Button>
+   952→          </DialogFooter>
+   953→        </DialogContent>
+   954→      </Dialog>
+   955→
+   956→      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+   957→        <AlertDialogContent>
+   958→          <AlertDialogHeader>
+   959→            <AlertDialogTitle>Delete Design?</AlertDialogTitle>
+   960→            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+   961→          </AlertDialogHeader>
+   962→          <AlertDialogFooter>
+   963→            <AlertDialogCancel>Cancel</AlertDialogCancel>
+   964→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">Delete</AlertDialogAction>
+   965→          </AlertDialogFooter>
+   966→        </AlertDialogContent>
+   967→      </AlertDialog>
+   968→
+   969→      {loading ? (
+   970→        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-[#FF7A00]" /></div>
+   971→      ) : designs.length === 0 ? (
+   972→        <div className="text-center py-12">
+   973→          <Palette className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+   974→          <p className="text-muted-foreground">No designs yet</p>
+   975→        </div>
+   976→      ) : (
+   977→        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+   978→          {designs.map((d) => {
+   979→            const images: string[] = d.images ? JSON.parse(d.images) : [];
+   980→            return (
+   981→              <div key={d.id} className={`rounded-xl border bg-card overflow-hidden transition-colors ${d.published ? 'border-border/50' : 'border-amber-500/50 border-dashed'}`}>
+   982→                {/* Draft overlay banner */}
+   983→                {!d.published && (
+   984→                  <div className="bg-amber-500/90 text-white text-xs font-semibold text-center py-1.5 px-3 flex items-center justify-center gap-1.5">
+   985→                    <EyeOff className="h-3 w-3" />
+   986→                    Draft — Not visible on website
+   987→                  </div>
+   988→                )}
+   989→                <div className="h-36 bg-gradient-to-br from-[#FF7A00]/20 via-[#FF7A00]/5 to-[#0a192f]/20 flex items-center justify-center relative">
+   990→                  {images.length > 0 ? (
+   991→                    <img src={images[0]} alt={d.title} className="w-full h-full object-cover" />
+   992→                  ) : (
+   993→                    <Palette className="h-10 w-10 text-muted-foreground/30" />
+   994→                  )}
+   995→                  {d.featured && (
+   996→                    <Badge className="absolute top-2 left-2 bg-[#FF7A00] text-white text-xs">
+   997→                      <Star className="h-3 w-3 mr-1 fill-current" /> Featured
+   998→                    </Badge>
+   999→                  )}
+  1000→                </div>
+  1001→                <div className="p-4">
+  1002→                  <div className="flex items-center gap-2 mb-1">
+  1003→                    <h4 className="font-medium text-foreground truncate">{d.title}</h4>
+  1004→                    <Badge variant={d.published ? 'default' : 'secondary'} className={`text-xs shrink-0 ${d.published ? 'bg-[#FF7A00] text-white' : 'bg-amber-500/10 text-amber-600 border-amber-500/30'}`}>
+  1005→                      {d.published ? 'Published' : 'Draft'}
+  1006→                    </Badge>
+  1007→                  </div>
+  1008→                  <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{d.description || 'No description'}</p>
+  1009→                  {/* Publish toggle - more prominent for drafts */}
+  1010→                  {!d.published && (
+  1011→                    <Button size="sm" className="w-full mb-2 bg-amber-500 hover:bg-amber-600 text-white gap-1.5 h-8 text-xs" onClick={() => toggleField(d, 'published')}>
+  1012→                      <Eye className="h-3.5 w-3.5" /> Publish to Website
+  1013→                    </Button>
+  1014→                  )}
+  1015→                  <div className="flex items-center gap-1.5">
+  1016→                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleField(d, 'featured')} title={d.featured ? 'Unfeature' : 'Feature'}>
+  1017→                      {d.featured ? <StarOff className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
+  1018→                    </Button>
+  1019→                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleField(d, 'published')} title={d.published ? 'Unpublish' : 'Publish'}>
+  1020→                      {d.published ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+  1021→                    </Button>
+  1022→                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(d)}>
+  1023→                      <Pencil className="h-3.5 w-3.5" />
+  1024→                    </Button>
+  1025→                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(d.id)}>
+  1026→                      <Trash2 className="h-3.5 w-3.5" />
+  1027→                    </Button>
+  1028→                  </div>
+  1029→                </div>
+  1030→              </div>
+  1031→            );
+  1032→          })}
+  1033→        </div>
+  1034→      )}
+  1035→    </div>
+  1036→  );
+  1037→}
+  1038→
+  1039→// ─── CV Tab ───────────────────────────────────────────────────────
+  1040→function CVTab() {
+  1041→  const [cvs, setCvs] = useState<CVData[]>([]);
+  1042→  const [loading, setLoading] = useState(true);
+  1043→  const [uploading, setUploading] = useState(false);
+  1044→  const [version, setVersion] = useState('1.0');
+  1045→  const [deleteId, setDeleteId] = useState<string | null>(null);
+  1046→
+  1047→  const fetchCVs = useCallback(async () => {
+  1048→    try {
+  1049→      const res = await fetch('/api/cv/all');
+  1050→      if (res.ok) {
+  1051→        const data = await res.json();
+  1052→        setCvs(Array.isArray(data) ? data : []);
+  1053→      }
+  1054→    } catch {
+  1055→      /* noop */
+  1056→    } finally {
+  1057→      setLoading(false);
+  1058→    }
+  1059→  }, []);
+  1060→
+  1061→  useEffect(() => {
+  1062→    fetchCVs();
+  1063→  }, [fetchCVs]);
+  1064→
+  1065→  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  1066→    const file = e.target.files?.[0];
+  1067→    if (!file) return;
+  1068→    setUploading(true);
+  1069→    try {
+  1070→      // Upload the file
+  1071→      const formData = new FormData();
+  1072→      formData.append('file', file);
+  1073→      formData.append('folder', 'cv');
+  1074→      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+  1075→      if (!uploadRes.ok) {
+  1076→        const errData = await uploadRes.json().catch(() => ({}));
+  1077→        toast.error(errData.error || 'File upload failed');
+  1078→        setUploading(false);
+  1079→        return;
+  1080→      }
+  1081→      const uploadData = await uploadRes.json();
+  1082→
+  1083→      // Create CV record
+  1084→      const cvRes = await fetch('/api/cv', {
+  1085→        method: 'POST',
+  1086→        headers: { 'Content-Type': 'application/json' },
+  1087→        body: JSON.stringify({
+  1088→          filename: uploadData.filename,
+  1089→          originalName: uploadData.originalName,
+  1090→          version,
+  1091→        }),
+  1092→      });
+  1093→      if (cvRes.ok) {
+  1094→        toast.success('CV uploaded successfully');
+  1095→        fetchCVs();
+  1096→      } else {
+  1097→        const errData = await cvRes.json().catch(() => ({}));
+  1098→        toast.error(errData.error || 'Failed to create CV record');
+  1099→      }
+  1100→    } catch (err) {
+  1101→      console.error('CV upload error:', err);
+  1102→      toast.error('Something went wrong. Please try again.');
+  1103→    } finally {
+  1104→      setUploading(false);
+  1105→      e.target.value = '';
+  1106→    }
+  1107→  };
+  1108→
+  1109→  const handleDelete = async () => {
+  1110→    if (!deleteId) return;
+  1111→    try {
+  1112→      const res = await fetch(`/api/cv/${deleteId}`, { method: 'DELETE' });
+  1113→      if (res.ok) { toast.success('CV deleted'); fetchCVs(); }
+  1114→      else toast.error('Failed to delete');
+  1115→    } catch {
+  1116→      toast.error('Something went wrong');
+  1117→    } finally {
+  1118→      setDeleteId(null);
+  1119→    }
+  1120→  };
+  1121→
+  1122→  return (
+  1123→    <div className="space-y-6">
+  1124→      <div className="flex items-center justify-between">
+  1125→        <h2 className="text-xl sm:text-2xl font-bold text-foreground">CV Management</h2>
+  1126→      </div>
+  1127→
+  1128→      {/* Upload Section */}
+  1129→      <div className="rounded-xl border border-dashed border-border/70 bg-card p-6 text-center">
+  1130→        <Upload className="h-10 w-10 text-[#FF7A00]/50 mx-auto mb-3" />
+  1131→        <h3 className="font-semibold text-foreground mb-1">Upload New CV</h3>
+  1132→        <p className="text-sm text-muted-foreground mb-4">Upload a PDF file. This will replace the current active CV.</p>
+  1133→        <div className="flex items-center justify-center gap-3 flex-wrap">
+  1134→          <div className="flex items-center gap-2">
+  1135→            <Label className="text-sm">Version:</Label>
+  1136→            <Input value={version} onChange={(e) => setVersion(e.target.value)} className="w-24 h-9 text-sm" placeholder="1.0" />
+  1137→          </div>
+  1138→          <label>
+  1139→            <input type="file" accept=".pdf,.doc,.docx" onChange={handleUpload} className="hidden" />
+  1140→            <Button asChild disabled={uploading} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2 cursor-pointer">
+  1141→              <span>
+  1142→                {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+  1143→                {uploading ? 'Uploading...' : 'Choose File & Upload'}
+  1144→              </span>
+  1145→            </Button>
+  1146→          </label>
+  1147→        </div>
+  1148→      </div>
+  1149→
+  1150→      {/* Current CV */}
+  1151→      {loading ? (
+  1152→        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-[#FF7A00]" /></div>
+  1153→      ) : cvs.length === 0 ? (
+  1154→        <div className="text-center py-8">
+  1155→          <FileText className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+  1156→          <p className="text-muted-foreground">No CV uploaded yet</p>
+  1157→        </div>
+  1158→      ) : (
+  1159→        <div className="space-y-3">
+  1160→          {cvs.map((cv) => (
+  1161→            <div key={cv.id} className="rounded-xl border border-border/50 bg-card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+  1162→              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FF7A00]/10 text-[#FF7A00]">
+  1163→                <FileText className="h-6 w-6" />
+  1164→              </div>
+  1165→              <div className="flex-1 min-w-0">
+  1166→                <div className="flex items-center gap-2">
+  1167→                  <h4 className="font-medium text-foreground truncate">{cv.originalName}</h4>
+  1168→                  {cv.active && <Badge className="bg-[#FF7A00] text-white text-xs">Active</Badge>}
+  1169→                </div>
+  1170→                <div className="flex items-center gap-3 mt-1">
+  1171→                  <span className="text-xs text-muted-foreground">v{cv.version}</span>
+  1172→                  <span className="text-xs text-muted-foreground flex items-center gap-1"><Download className="h-3 w-3" />{cv.downloadCount} downloads</span>
+  1173→                  <span className="text-xs text-muted-foreground">{formatDate(cv.createdAt)}</span>
+  1174→                </div>
+  1175→              </div>
+  1176→              <div className="flex items-center gap-2 shrink-0">
+  1177→                <Button variant="outline" size="sm" className="gap-1" onClick={() => window.open(`/uploads/cv/${cv.filename}`, '_blank')}>
+  1178→                  <ExternalLink className="h-3.5 w-3.5" /> View
+  1179→                </Button>
+  1180→                <Button variant="outline" size="sm" className="gap-1" onClick={() => {
+  1181→                  const link = document.createElement('a');
+  1182→                  link.href = `/api/cv/download/${cv.id}`;
+  1183→                  link.download = cv.originalName;
+  1184→                  document.body.appendChild(link);
+  1185→                  link.click();
+  1186→                  document.body.removeChild(link);
+  1187→                }}>
+  1188→                  <Download className="h-3.5 w-3.5" /> Download
+  1189→                </Button>
+  1190→                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteId(cv.id)}>
+  1191→                  <Trash2 className="h-4 w-4" />
+  1192→                </Button>
+  1193→              </div>
+  1194→            </div>
+  1195→          ))}
+  1196→        </div>
+  1197→      )}
+  1198→
+  1199→      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+  1200→        <AlertDialogContent>
+  1201→          <AlertDialogHeader>
+  1202→            <AlertDialogTitle>Delete CV?</AlertDialogTitle>
+  1203→            <AlertDialogDescription>This will permanently remove this CV. Make sure to upload a replacement if needed.</AlertDialogDescription>
+  1204→          </AlertDialogHeader>
+  1205→          <AlertDialogFooter>
+  1206→            <AlertDialogCancel>Cancel</AlertDialogCancel>
+  1207→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">Delete</AlertDialogAction>
+  1208→          </AlertDialogFooter>
+  1209→        </AlertDialogContent>
+  1210→      </AlertDialog>
+  1211→    </div>
+  1212→  );
+  1213→}
+  1214→
+  1215→// ─── Messages Tab ─────────────────────────────────────────────────
+  1216→function MessagesTab() {
+  1217→  const [messages, setMessages] = useState<Message[]>([]);
+  1218→  const [loading, setLoading] = useState(true);
+  1219→  const [deleteId, setDeleteId] = useState<string | null>(null);
+  1220→  const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
+  1221→
+  1222→  const fetchMessages = useCallback(async () => {
+  1223→    try {
+  1224→      const res = await fetch('/api/contact');
+  1225→      if (res.ok) setMessages(await res.json());
+  1226→    } catch {
+  1227→      /* noop */
+  1228→    } finally {
+  1229→      setLoading(false);
+  1230→    }
+  1231→  }, []);
+  1232→
+  1233→  useEffect(() => {
+  1234→    fetchMessages();
+  1235→  }, [fetchMessages]);
+  1236→
+  1237→  const toggleRead = async (msg: Message) => {
+  1238→    try {
+  1239→      const res = await fetch(`/api/contact/${msg.id}`, {
+  1240→        method: 'PUT',
+  1241→        headers: { 'Content-Type': 'application/json' },
+  1242→        body: JSON.stringify({ read: !msg.read }),
+  1243→      });
+  1244→      if (res.ok) fetchMessages();
+  1245→    } catch {
+  1246→      toast.error('Failed to update');
+  1247→    }
+  1248→  };
+  1249→
+  1250→  const handleDelete = async () => {
+  1251→    if (!deleteId) return;
+  1252→    try {
+  1253→      const res = await fetch(`/api/contact/${deleteId}`, { method: 'DELETE' });
+  1254→      if (res.ok) { toast.success('Message deleted'); fetchMessages(); }
+  1255→      else toast.error('Failed to delete');
+  1256→    } catch {
+  1257→      toast.error('Something went wrong');
+  1258→    } finally {
+  1259→      setDeleteId(null);
+  1260→    }
+  1261→  };
+  1262→
+  1263→  const unreadCount = messages.filter((m) => !m.read).length;
+  1264→
+  1265→  return (
+  1266→    <div className="space-y-6">
+  1267→      <div className="flex items-center justify-between">
+  1268→        <div className="flex items-center gap-3">
+  1269→          <h2 className="text-xl sm:text-2xl font-bold text-foreground">Messages</h2>
+  1270→          {unreadCount > 0 && (
+  1271→            <Badge className="bg-[#FF7A00] text-white">{unreadCount} unread</Badge>
+  1272→          )}
+  1273→        </div>
+  1274→      </div>
+  1275→
+  1276→      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+  1277→        <AlertDialogContent>
+  1278→          <AlertDialogHeader>
+  1279→            <AlertDialogTitle>Delete Message?</AlertDialogTitle>
+  1280→            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+  1281→          </AlertDialogHeader>
+  1282→          <AlertDialogFooter>
+  1283→            <AlertDialogCancel>Cancel</AlertDialogCancel>
+  1284→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">Delete</AlertDialogAction>
+  1285→          </AlertDialogFooter>
+  1286→        </AlertDialogContent>
+  1287→      </AlertDialog>
+  1288→
+  1289→      {/* Message Detail Dialog */}
+  1290→      <Dialog open={!!selectedMessage} onOpenChange={(v) => { if (!v) setSelectedMessage(null); }}>
+  1291→        <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
+  1292→          {selectedMessage && (
+  1293→            <>
+  1294→              <DialogTitle>{selectedMessage.subject}</DialogTitle>
+  1295→              <DialogDescription>
+  1296→                From {selectedMessage.name} ({selectedMessage.email})
+  1297→              </DialogDescription>
+  1298→              <div className="mt-2 space-y-3">
+  1299→                <div className="flex items-center gap-2 flex-wrap">
+  1300→                  <Badge variant="secondary" className="text-xs">
+  1301→                    <Mail className="h-3 w-3 mr-1" />
+  1302→                    {selectedMessage.email}
+  1303→                  </Badge>
+  1304→                  <span className="text-xs text-muted-foreground">{formatDate(selectedMessage.createdAt)}</span>
+  1305→                </div>
+  1306→                <Separator />
+  1307→                <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+  1308→                  {selectedMessage.message}
+  1309→                </p>
+  1310→              </div>
+  1311→              <DialogFooter>
+  1312→                <Button
+  1313→                  variant="outline"
+  1314→                  size="sm"
+  1315→                  onClick={() => { toggleRead(selectedMessage); setSelectedMessage({ ...selectedMessage, read: !selectedMessage.read }); }}
+  1316→                  className="gap-1"
+  1317→                >
+  1318→                  {selectedMessage.read ? <EyeOff className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+  1319→                  {selectedMessage.read ? 'Mark Unread' : 'Mark Read'}
+  1320→                </Button>
+  1321→                <Button variant="outline" size="sm" className="gap-1" asChild>
+  1322→                  <a href={`mailto:${selectedMessage.email}`}>
+  1323→                    <Mail className="h-3.5 w-3.5" /> Reply
+  1324→                  </a>
+  1325→                </Button>
+  1326→              </DialogFooter>
+  1327→            </>
+  1328→          )}
+  1329→        </DialogContent>
+  1330→      </Dialog>
+  1331→
+  1332→      {loading ? (
+  1333→        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-[#FF7A00]" /></div>
+  1334→      ) : messages.length === 0 ? (
+  1335→        <div className="text-center py-12">
+  1336→          <MessageSquare className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+  1337→          <p className="text-muted-foreground">No messages yet</p>
+  1338→        </div>
+  1339→      ) : (
+  1340→        <div className="space-y-2">
+  1341→          {messages.map((msg) => (
+  1342→            <div
+  1343→              key={msg.id}
+  1344→              className={`rounded-xl border bg-card p-4 cursor-pointer hover:border-[#FF7A00]/30 transition-colors ${!msg.read ? 'border-[#FF7A00]/30 bg-[#FF7A00]/5' : 'border-border/50'}`}
+  1345→              onClick={() => { setSelectedMessage(msg); if (!msg.read) toggleRead(msg); }}
+  1346→            >
+  1347→              <div className="flex items-start gap-3">
+  1348→                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FF7A00]/10 text-[#FF7A00] text-sm font-bold">
+  1349→                  {msg.name.charAt(0).toUpperCase()}
+  1350→                </div>
+  1351→                <div className="flex-1 min-w-0">
+  1352→                  <div className="flex items-center gap-2">
+  1353→                    <span className={`text-sm font-medium truncate ${!msg.read ? 'text-foreground' : 'text-muted-foreground'}`}>{msg.name}</span>
+  1354→                    {!msg.read && <span className="h-2 w-2 rounded-full bg-[#FF7A00] shrink-0" />}
+  1355→                    <span className="text-xs text-muted-foreground/60 ml-auto shrink-0">{formatDate(msg.createdAt)}</span>
+  1356→                  </div>
+  1357→                  <p className="text-sm text-foreground truncate">{msg.subject}</p>
+  1358→                  <p className="text-xs text-muted-foreground truncate mt-0.5">{msg.message}</p>
+  1359→                </div>
+  1360→                <Button
+  1361→                  variant="ghost"
+  1362→                  size="icon"
+  1363→                  className="h-7 w-7 shrink-0 text-destructive"
+  1364→                  onClick={(e) => { e.stopPropagation(); setDeleteId(msg.id); }}
+  1365→                >
+  1366→                  <Trash2 className="h-3.5 w-3.5" />
+  1367→                </Button>
+  1368→              </div>
+  1369→            </div>
+  1370→          ))}
+  1371→        </div>
+  1372→      )}
+  1373→    </div>
+  1374→  );
+  1375→}
+  1376→
+  1377→// ─── Media Tab ────────────────────────────────────────────────────
+  1378→function MediaTab() {
+  1379→  const [files, setFiles] = useState<MediaFile[]>([]);
+  1380→  const [loading, setLoading] = useState(true);
+  1381→  const [uploading, setUploading] = useState(false);
+  1382→  const [searchQuery, setSearchQuery] = useState('');
+  1383→  const [folderFilter, setFolderFilter] = useState('all');
+  1384→  const [deleteId, setDeleteId] = useState<string | null>(null);
+  1385→  const [dragOver, setDragOver] = useState(false);
+  1386→
+  1387→  const fetchFiles = useCallback(async () => {
+  1388→    try {
+  1389→      const url = folderFilter !== 'all' ? `/api/media?folder=${folderFilter}` : '/api/media';
+  1390→      const res = await fetch(url);
+  1391→      if (res.ok) setFiles(await res.json());
+  1392→    } catch {
+  1393→      /* noop */
+  1394→    } finally {
+  1395→      setLoading(false);
+  1396→    }
+  1397→  }, [folderFilter]);
+  1398→
+  1399→  useEffect(() => {
+  1400→    fetchFiles();
+  1401→  }, [fetchFiles]);
+  1402→
+  1403→  const folders = ['all', ...Array.from(new Set(files.map((f) => f.folder)))];
+  1404→
+  1405→  const filteredFiles = files.filter((f) =>
+  1406→    searchQuery === '' ||
+  1407→    f.originalName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  1408→    (f.altText && f.altText.toLowerCase().includes(searchQuery.toLowerCase()))
+  1409→  );
+  1410→
+  1411→  const handleUpload = async (fileList: FileList | File[]) => {
+  1412→    setUploading(true);
+  1413→    let successCount = 0;
+  1414→    let failCount = 0;
+  1415→    for (const file of Array.from(fileList)) {
+  1416→      try {
+  1417→        const formData = new FormData();
+  1418→        formData.append('file', file);
+  1419→        formData.append('folder', folderFilter !== 'all' ? folderFilter : 'media');
+  1420→        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+  1421→        if (!uploadRes.ok) {
+  1422→          failCount++;
+  1423→          continue;
+  1424→        }
+  1425→        const uploadData = await uploadRes.json();
+  1426→
+  1427→        await fetch('/api/media', {
+  1428→          method: 'POST',
+  1429→          headers: { 'Content-Type': 'application/json' },
+  1430→          body: JSON.stringify({
+  1431→            filename: uploadData.filename,
+  1432→            originalName: uploadData.originalName,
+  1433→            mimeType: uploadData.mimeType,
+  1434→            size: uploadData.size,
+  1435→            folder: folderFilter !== 'all' ? folderFilter : 'media',
+  1436→          }),
+  1437→        });
+  1438→        successCount++;
+  1439→      } catch {
+  1440→        failCount++;
+  1441→      }
+  1442→    }
+  1443→    if (successCount > 0) {
+  1444→      toast.success(`${successCount} file(s) uploaded`);
+  1445→      fetchFiles();
+  1446→    }
+  1447→    if (failCount > 0) {
+  1448→      toast.error(`${failCount} file(s) failed to upload`);
+  1449→    }
+  1450→    if (successCount === 0 && failCount === 0) {
+  1451→      toast.error('No files selected');
+  1452→    }
+  1453→    setUploading(false);
+  1454→  };
+  1455→
+  1456→  const handleDrop = (e: React.DragEvent) => {
+  1457→    e.preventDefault();
+  1458→    setDragOver(false);
+  1459→    if (e.dataTransfer.files.length > 0) handleUpload(e.dataTransfer.files);
+  1460→  };
+  1461→
+  1462→  const handleDelete = async () => {
+  1463→    if (!deleteId) return;
+  1464→    try {
+  1465→      const res = await fetch(`/api/media/${deleteId}`, { method: 'DELETE' });
+  1466→      if (res.ok) { toast.success('File deleted'); fetchFiles(); }
+  1467→      else toast.error('Failed to delete');
+  1468→    } catch {
+  1469→      toast.error('Something went wrong');
+  1470→    } finally {
+  1471→      setDeleteId(null);
+  1472→    }
+  1473→  };
+  1474→
+  1475→  const isImage = (mimeType: string) => mimeType.startsWith('image/');
+  1476→
+  1477→  return (
+  1478→    <div className="space-y-6">
+  1479→      <div className="flex items-center justify-between">
+  1480→        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Media</h2>
+  1481→      </div>
+  1482→
+  1483→      {/* Upload Area */}
+  1484→      <div
+  1485→        className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors ${dragOver ? 'border-[#FF7A00] bg-[#FF7A00]/5' : 'border-border/70 bg-card'}`}
+  1486→        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+  1487→        onDragLeave={() => setDragOver(false)}
+  1488→        onDrop={handleDrop}
+  1489→      >
+  1490→        <Upload className="h-10 w-10 text-[#FF7A00]/50 mx-auto mb-3" />
+  1491→        <h3 className="font-semibold text-foreground mb-1">Drag & Drop Files</h3>
+  1492→        <p className="text-sm text-muted-foreground mb-4">or click to browse</p>
+  1493→        <label>
+  1494→          <input type="file" multiple onChange={(e) => e.target.files && handleUpload(e.target.files)} className="hidden" />
+  1495→          <Button asChild disabled={uploading} className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-2 cursor-pointer">
+  1496→            <span>
+  1497→              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+  1498→              {uploading ? 'Uploading...' : 'Browse Files'}
+  1499→            </span>
+  1500→          </Button>
+  1501→        </label>
+  1502→      </div>
+  1503→
+  1504→      {/* Search & Filter */}
+  1505→      <div className="flex flex-col sm:flex-row gap-3">
+  1506→        <div className="relative flex-1">
+  1507→          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+  1508→          <Input
+  1509→            placeholder="Search files..."
+  1510→            value={searchQuery}
+  1511→            onChange={(e) => setSearchQuery(e.target.value)}
+  1512→            className="pl-9"
+  1513→          />
+  1514→        </div>
+  1515→        <Select value={folderFilter} onValueChange={setFolderFilter}>
+  1516→          <SelectTrigger className="w-full sm:w-40">
+  1517→            <SelectValue placeholder="Filter by folder" />
+  1518→          </SelectTrigger>
+  1519→          <SelectContent>
+  1520→            {folders.map((f) => (
+  1521→              <SelectItem key={f} value={f}>{f === 'all' ? 'All Folders' : f}</SelectItem>
+  1522→            ))}
+  1523→          </SelectContent>
+  1524→        </Select>
+  1525→      </div>
+  1526→
+  1527→      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+  1528→        <AlertDialogContent>
+  1529→          <AlertDialogHeader>
+  1530→            <AlertDialogTitle>Delete File?</AlertDialogTitle>
+  1531→            <AlertDialogDescription>This will permanently remove this file.</AlertDialogDescription>
+  1532→          </AlertDialogHeader>
+  1533→          <AlertDialogFooter>
+  1534→            <AlertDialogCancel>Cancel</AlertDialogCancel>
+  1535→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">Delete</AlertDialogAction>
+  1536→          </AlertDialogFooter>
+  1537→        </AlertDialogContent>
+  1538→      </AlertDialog>
+  1539→
+  1540→      {/* Files Grid */}
+  1541→      {loading ? (
+  1542→        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-[#FF7A00]" /></div>
+  1543→      ) : filteredFiles.length === 0 ? (
+  1544→        <div className="text-center py-12">
+  1545→          <ImageIcon className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+  1546→          <p className="text-muted-foreground">No files found</p>
+  1547→        </div>
+  1548→      ) : (
+  1549→        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+  1550→          {filteredFiles.map((file) => (
+  1551→            <div key={file.id} className="rounded-xl border border-border/50 bg-card overflow-hidden group">
+  1552→              <div className="aspect-square bg-muted/30 flex items-center justify-center relative">
+  1553→                {isImage(file.mimeType) ? (
+  1554→                  <img src={`/uploads/${file.folder !== 'root' ? file.folder : 'uploads'}/${file.filename}`} alt={file.altText || file.originalName} className="w-full h-full object-cover" />
+  1555→                ) : (
+  1556→                  <FileText className="h-10 w-10 text-muted-foreground/30" />
+  1557→                )}
+  1558→                <Button
+  1559→                  variant="ghost"
+  1560→                  size="icon"
+  1561→                  className="absolute top-1 right-1 h-7 w-7 bg-background/80 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+  1562→                  onClick={() => setDeleteId(file.id)}
+  1563→                >
+  1564→                  <Trash2 className="h-3.5 w-3.5" />
+  1565→                </Button>
+  1566→              </div>
+  1567→              <div className="p-2">
+  1568→                <p className="text-xs font-medium text-foreground truncate">{file.originalName}</p>
+  1569→                <p className="text-xs text-muted-foreground">{formatSize(file.size)}</p>
+  1570→              </div>
+  1571→            </div>
+  1572→          ))}
+  1573→        </div>
+  1574→      )}
+  1575→    </div>
+  1576→  );
+  1577→}
+  1578→
+  1579→// ─── Main Admin Dashboard ─────────────────────────────────────────
+  1580→interface AdminDashboardProps {
+  1581→  isOpen: boolean;
+  1582→  onClose: () => void;
+  1583→}
+  1584→
+  1585→export default function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
+  1586→  const { data: session } = useSession();
+  1587→  const [activeTab, setActiveTab] = useState<NavItem>('dashboard');
+  1588→  const [stats, setStats] = useState<Stats | null>(null);
+  1589→  const [sidebarOpen, setSidebarOpen] = useState(true);
+  1590→
+  1591→  useEffect(() => {
+  1592→    if (isOpen) {
+  1593→      fetch('/api/stats')
+  1594→        .then((r) => (r.ok ? r.json() : null))
+  1595→        .then(setStats)
+  1596→        .catch(() => {});
+  1597→    }
+  1598→  }, [isOpen]);
+  1599→
+  1600→  // Close on Escape
+  1601→  useEffect(() => {
+  1602→    const handleKeyDown = (e: KeyboardEvent) => {
+  1603→      if (e.key === 'Escape' && isOpen) onClose();
+  1604→    };
+  1605→    window.addEventListener('keydown', handleKeyDown);
+  1606→    return () => window.removeEventListener('keydown', handleKeyDown);
+  1607→  }, [isOpen, onClose]);
+  1608→
+  1609→  // Prevent body scroll when open
+  1610→  useEffect(() => {
+  1611→    if (isOpen) {
+  1612→      document.body.style.overflow = 'hidden';
+  1613→    } else {
+  1614→      document.body.style.overflow = '';
+  1615→    }
+  1616→    return () => { document.body.style.overflow = ''; };
+  1617→  }, [isOpen]);
+  1618→
+  1619→  const renderContent = () => {
+  1620→    switch (activeTab) {
+  1621→      case 'dashboard':
+  1622→        return <DashboardTab stats={stats} onNavigate={setActiveTab} />;
+  1623→      case 'projects':
+  1624→        return <ProjectsTab />;
+  1625→      case 'designs':
+  1626→        return <DesignsTab />;
+  1627→      case 'cv':
+  1628→        return <CVTab />;
+  1629→      case 'messages':
+  1630→        return <MessagesTab />;
+  1631→      case 'media':
+  1632→        return <MediaTab />;
+  1633→      default:
+  1634→        return <DashboardTab stats={stats} onNavigate={setActiveTab} />;
+  1635→    }
+  1636→  };
+  1637→
+  1638→  return (
+  1639→    <AnimatePresence>
+  1640→      {isOpen && (
+  1641→        <motion.div
+  1642→          initial={{ opacity: 0 }}
+  1643→          animate={{ opacity: 1 }}
+  1644→          exit={{ opacity: 0 }}
+  1645→          transition={{ duration: 0.2 }}
+  1646→          className="fixed inset-0 z-50 flex bg-background"
+  1647→        >
+  1648→          {/* Sidebar */}
+  1649→          <motion.aside
+  1650→            initial={{ x: -260 }}
+  1651→            animate={{ x: 0, width: sidebarOpen ? 260 : 72 }}
+  1652→            transition={{ duration: 0.3, ease: 'easeOut' }}
+  1653→            className="relative flex flex-col border-r border-border/50 bg-card shrink-0 overflow-hidden"
+  1654→          >
+  1655→            {/* Sidebar header */}
+  1656→            <div className="flex items-center gap-2 px-4 h-16 border-b border-border/50">
+  1657→              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FF7A00]/10 text-[#FF7A00] shrink-0">
+  1658→                <LayoutDashboard className="h-5 w-5" />
+  1659→              </div>
+  1660→              {sidebarOpen && (
+  1661→                <motion.span
+  1662→                  initial={{ opacity: 0 }}
+  1663→                  animate={{ opacity: 1 }}
+  1664→                  className="font-bold text-foreground text-sm truncate"
+  1665→                >
+  1666→                  Admin Panel
+  1667→                </motion.span>
+  1668→              )}
+  1669→            </div>
+  1670→
+  1671→            {/* Nav items */}
+  1672→            <nav className="flex-1 p-2 space-y-1">
+  1673→              {navItems.map((item) => (
+  1674→                <button
+  1675→                  key={item.id}
+  1676→                  onClick={() => setActiveTab(item.id)}
+  1677→                  className={`flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+  1678→                    activeTab === item.id
+  1679→                      ? 'bg-[#FF7A00]/10 text-[#FF7A00]'
+  1680→                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+  1681→                  }`}
+  1682→                >
+  1683→                  <item.icon className="h-5 w-5 shrink-0" />
+  1684→                  {sidebarOpen && <span className="truncate">{item.label}</span>}
+  1685→                  {item.id === 'messages' && sidebarOpen && stats && stats.unreadMessages > 0 && (
+  1686→                    <Badge className="ml-auto bg-[#FF7A00] text-white text-xs h-5 min-w-[20px] flex items-center justify-center">
+  1687→                      {stats.unreadMessages}
+  1688→                    </Badge>
+  1689→                  )}
+  1690→                </button>
+  1691→              ))}
+  1692→            </nav>
+  1693→
+  1694→            {/* Sidebar toggle */}
+  1695→            <div className="p-2 border-t border-border/50">
+  1696→              <Button
+  1697→                variant="ghost"
+  1698→                size="sm"
+  1699→                className="w-full justify-center"
+  1700→                onClick={() => setSidebarOpen(!sidebarOpen)}
+  1701→              >
+  1702→                <ChevronRight className={`h-4 w-4 transition-transform ${sidebarOpen ? 'rotate-180' : ''}`} />
+  1703→              </Button>
+  1704→            </div>
+  1705→
+  1706→            {/* User info */}
+  1707→            {sidebarOpen && session?.user && (
+  1708→              <div className="p-3 border-t border-border/50">
+  1709→                <div className="flex items-center gap-2">
+  1710→                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF7A00]/10 text-[#FF7A00] text-xs font-bold shrink-0">
+  1711→                    {(session.user.name || 'A').charAt(0).toUpperCase()}
+  1712→                  </div>
+  1713→                  <div className="flex-1 min-w-0">
+  1714→                    <p className="text-xs font-medium text-foreground truncate">{session.user.name || 'Admin'}</p>
+  1715→                    <p className="text-xs text-muted-foreground truncate">{session.user.email}</p>
+  1716→                  </div>
+  1717→                </div>
+  1718→              </div>
+  1719→            )}
+  1720→          </motion.aside>
+  1721→
+  1722→          {/* Main content */}
+  1723→          <div className="flex-1 flex flex-col min-w-0">
+  1724→            {/* Top bar */}
+  1725→            <header className="flex items-center justify-between h-16 px-4 sm:px-6 border-b border-border/50 bg-card shrink-0">
+  1726→              <h1 className="text-lg font-bold text-foreground capitalize">{activeTab}</h1>
+  1727→              <Button variant="ghost" size="icon" onClick={onClose} className="shrink-0">
+  1728→                <X className="h-5 w-5" />
+  1729→              </Button>
+  1730→            </header>
+  1731→
+  1732→            {/* Content area */}
+  1733→            <ScrollArea className="flex-1">
+  1734→              <div className="p-4 sm:p-6 lg:p-8">
+  1735→                {renderContent()}
+  1736→              </div>
+  1737→            </ScrollArea>
+  1738→          </div>
+  1739→        </motion.div>
+  1740→      )}
+  1741→    </AnimatePresence>
+  1742→  );
+  1743→}
+  1744→
