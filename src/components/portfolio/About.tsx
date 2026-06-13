@@ -123,10 +123,8 @@ export default function About() {
                 )}
               </motion.div>
 
-              {/* Decorative ring behind - more prominent */}
-              <div className="absolute -inset-4 rounded-full border-[3px] border-dashed border-[#FF7A00]/35 -z-10" />
-              {/* Second decorative ring for extra visual depth */}
-              <div className="absolute -inset-8 rounded-full border-2 border-dashed border-[#FF7A00]/15 -z-20" />
+              {/* Decorative ring behind */}
+              <div className="absolute -inset-2 rounded-full border-2 border-dashed border-[#FF7A00]/25 -z-10" />
 
               {/* Floating badge */}
               <motion.div
