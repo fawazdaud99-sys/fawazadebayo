@@ -44,7 +44,7 @@ export const authOptions: NextAuthOptions = {
   ],
   session: {
     strategy: "jwt",
-    maxAge: 24 * 60 * 60, // 24 hours
+    maxAge: 30 * 60, // 30 minutes (safety net; client-side inactivity timeout is 5 min)
   },
   callbacks: {
     async jwt({ token, user }) {

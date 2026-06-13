@@ -172,3 +172,90 @@ Stage Summary:
 - Critical dialog bug fixed - forms now submit correctly instead of closing
 - Dialog UX improved - action buttons always visible, only form content scrolls
 - Same fixes applied to Projects, Designs, and Messages dialogs
+
+---
+Task ID: 2
+Agent: Wave Background Agent
+Task: Add animated wave background to the Home Screen (Hero section)
+
+Work Log:
+- Added CSS wave animation keyframes to globals.css:
+  - `@keyframes wave` — translateX from 0 to -50% for seamless horizontal looping
+  - `.wave-layer-1` through `.wave-layer-4` — different animation durations (25s, 20s, 18s reverse, 15s) for parallax depth
+  - `prefers-reduced-motion` media query to disable wave animations for accessibility
+- Added 4 layered SVG wave elements to Hero.tsx bottom section:
+  - Wave layer 1 (back): Slowest (25s), deep purple tint rgba(26,10,46,0.3), large gentle waves
+  - Wave layer 2 (mid-back): 20s, deep blue-teal tint rgba(10,21,32,0.4), medium amplitude waves
+  - Wave layer 3 (mid-front): 18s reverse direction, subtle orange tint rgba(255,122,0,0.07), counter-flowing
+  - Wave layer 4 (front): Fastest (15s), orange accent rgba(255,122,0,0.12), smaller frequent waves
+- Each SVG wave uses viewBox="0 0 2880 320" (double-width for seamless tiling), preserveAspectRatio="none" for responsive stretch
+- Waves positioned in `absolute bottom-0` container with h-[35vh] min-h-[200px]
+- Each wave div is w-[200%] so translateX(-50%) creates seamless infinite loop
+- Added z-10 to scroll indicator to keep it above waves
+- Kept all existing elements: particles, floating shapes, glassmorphism, gradient-bg class
+- Lint passes clean with zero errors
+
+Stage Summary:
+- Animated wave background successfully added to Hero section
+- 4 wave layers create depth with different speeds, directions, and opacities
+- Orange accent waves complement the dark theme (#0a0a1a, #1a0a2e, #0a1520, #15102a)
+- Accessible: respects prefers-reduced-motion
+- All existing Hero functionality preserved
+
+---
+Task ID: 1
+Agent: Subagent
+Task: Modify About.tsx decorative shape - add image upload support + increase border radius
+
+Work Log:
+- Added click-to-upload feature on the profile image shape: clicking the profile circle opens a file picker
+- Implemented upload flow: file → POST /api/upload (with type=profile) → PATCH /api/settings (with profileImage URL) → update local state
+- Added file validation (image/* only, max 10MB)
+- Added upload state UI with AnimatePresence: hover shows "Click to upload" with Upload icon, uploading shows spinner, success shows green checkmark
+- Replaced Camera icon with Upload icon in the hover overlay for clearer affordance
+- Increased border from `border-4` to `border-[6px]` for a more prominent frame
+- Increased shadow from `shadow-[#FF7A00]/20` to `shadow-[#FF7A00]/25`
+- Made the decorative dashed ring more prominent: changed from `-inset-3 border-2 border-[#FF7A00]/25` to `-inset-4 border-[3px] border-[#FF7A00]/35`
+- Added a second outer decorative ring (`-inset-8 border-2 border-dashed border-[#FF7A00]/15`) for extra visual depth
+- Added `cursor-pointer` to the profile image container
+- Added hidden file input with aria-label for accessibility
+- Used `useCallback` for handler functions to prevent unnecessary re-renders
+- All existing animations (motion.div, hover scale, floating badge) preserved
+- Lint passes clean with zero errors
+
+Stage Summary:
+- Profile image now supports direct click-to-upload with full upload flow
+- Border radius visual effect made more prominent with thicker border and dual decorative rings
+- All existing functionality preserved - image still loads from settings API on mount
+
+---
+Task ID: 3
+Agent: Subagent
+Task: Fix admin session persistence - persist until explicit logout or 5 minutes of inactivity
+
+Work Log:
+- Updated SessionProvider to add `refetchInterval={60}` and `refetchOnWindowFocus={true}` so the session stays alive and is re-fetched on window focus
+- Changed auth.ts JWT maxAge from 24 hours to 30 minutes (safety net; client-side handles 5-min inactivity)
+- Rewrote page.tsx with:
+  - Loading state handling (`status === 'loading'` → don't show login while session is being fetched)
+  - Inactivity tracking via localStorage (`admin_last_activity` key stores epoch timestamp)
+  - On admin click: if session exists but 5 min inactivity expired → signOut + show login; otherwise → open dashboard
+  - `handleDashboardClose` just closes overlay (session persists)
+  - `handleDashboardLogout` clears activity + signs out + closes (explicit logout)
+  - Passed `onLogout` prop to AdminDashboard
+- Updated AdminDashboard with:
+  - Added `LogOut` and `ArrowLeft` icons from lucide-react
+  - New `onLogout` prop in interface
+  - Activity tracking: `touchActivity()` writes timestamp to localStorage on mousedown/keydown/scroll/touchstart events while dashboard is open
+  - Logout button in sidebar (visible with user info when expanded, icon-only when collapsed) — red colored, calls `onLogout`
+  - Replaced X close button with "Back to Website" button using ArrowLeft icon (text hidden on mobile, shown on sm+)
+- All changes pass lint with zero errors
+- Dev server running normally
+
+Stage Summary:
+- Admin session now persists across closing/reopening the dashboard overlay
+- 5-minute inactivity timeout: if user hasn't interacted with the admin panel for 5 minutes, they must re-login
+- Activity is tracked via localStorage and refreshed on every user interaction inside the dashboard
+- Explicit "Logout" button added in sidebar (both expanded and collapsed states)
+- Close button relabeled as "Back to Website" for clarity
+- Session loading state handled to prevent flashing login modal

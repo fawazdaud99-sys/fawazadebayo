@@ -195,6 +195,37 @@
   animation: pulse-glow 3s ease-in-out infinite;
 }
 
+/* Animated wave background */
+@keyframes wave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.wave-layer-1 {
+  animation: wave 25s linear infinite;
+}
+
+.wave-layer-2 {
+  animation: wave 20s linear infinite;
+}
+
+.wave-layer-3 {
+  animation: wave 18s linear infinite reverse;
+}
+
+.wave-layer-4 {
+  animation: wave 15s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-layer-1,
+  .wave-layer-2,
+  .wave-layer-3,
+  .wave-layer-4 {
+    animation: none;
+  }
+}
+
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;

@@ -33,6 +33,8 @@ import {
   Monitor,
   Smartphone,
   FolderOpen,
+  LogOut,
+  ArrowLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1580,13 +1582,35 @@ function MediaTab() {
 interface AdminDashboardProps {
   isOpen: boolean;
   onClose: () => void;
+  onLogout: () => void;
 }
 
-export default function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
+const INACTIVITY_KEY = 'admin_last_activity';
+
+function touchActivity() {
+  try {
+    localStorage.setItem(INACTIVITY_KEY, Date.now().toString());
+  } catch {
+    // ignore
+  }
+}
+
+export default function AdminDashboard({ isOpen, onClose, onLogout }: AdminDashboardProps) {
   const { data: session } = useSession();
   const [activeTab, setActiveTab] = useState<NavItem>('dashboard');
   const [stats, setStats] = useState<Stats | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  // Track activity on any user interaction inside the dashboard
+  useEffect(() => {
+    if (!isOpen) return;
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const;
+    const handler = () => touchActivity();
+    events.forEach((e) => window.addEventListener(e, handler, { passive: true }));
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, handler));
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -1703,9 +1727,9 @@ export default function AdminDashboard({ isOpen, onClose }: AdminDashboardProps)
               </Button>
             </div>
 
-            {/* User info */}
+            {/* User info & Logout */}
             {sidebarOpen && session?.user && (
-              <div className="p-3 border-t border-border/50">
+              <div className="p-3 border-t border-border/50 space-y-2">
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF7A00]/10 text-[#FF7A00] text-xs font-bold shrink-0">
                     {(session.user.name || 'A').charAt(0).toUpperCase()}
@@ -1715,6 +1739,29 @@ export default function AdminDashboard({ isOpen, onClose }: AdminDashboardProps)
                     <p className="text-xs text-muted-foreground truncate">{session.user.email}</p>
                   </div>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start gap-2 text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                  onClick={onLogout}
+                >
+                  <LogOut className="h-4 w-4" />
+                  Logout
+                </Button>
+              </div>
+            )}
+            {/* Collapsed sidebar logout icon */}
+            {!sidebarOpen && (
+              <div className="p-2 border-t border-border/50">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="w-full text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                  onClick={onLogout}
+                  title="Logout"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
               </div>
             )}
           </motion.aside>
@@ -1724,8 +1771,9 @@ export default function AdminDashboard({ isOpen, onClose }: AdminDashboardProps)
             {/* Top bar */}
             <header className="flex items-center justify-between h-16 px-4 sm:px-6 border-b border-border/50 bg-card shrink-0">
               <h1 className="text-lg font-bold text-foreground capitalize">{activeTab}</h1>
-              <Button variant="ghost" size="icon" onClick={onClose} className="shrink-0">
-                <X className="h-5 w-5" />
+              <Button variant="ghost" size="sm" onClick={onClose} className="shrink-0 gap-2 text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back to Website</span>
               </Button>
             </header>
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, useInView, AnimatePresence } from 'framer-motion';
 import {
   User,
   Mail,
@@ -11,6 +11,9 @@ import {
   Target,
   Briefcase,
   Camera,
+  Loader2,
+  Check,
+  Upload,
 } from 'lucide-react';
 
 // Quick info data
@@ -41,6 +44,9 @@ export default function About() {
   const rightInView = useInView(rightRef, { once: true, margin: '-50px' });
 
   const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function fetchSettings() {
@@ -57,6 +63,78 @@ export default function About() {
       }
     }
     fetchSettings();
+  }, []);
+
+  const handleImageClick = useCallback(() => {
+    if (!isUploading) {
+      fileInputRef.current?.click();
+    }
+  }, [isUploading]);
+
+  const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Reset the input so the same file can be re-selected
+    e.target.value = '';
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      return;
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadSuccess(false);
+
+    try {
+      // Step 1: Upload the file
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('type', 'profile');
+
+      const uploadRes = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!uploadRes.ok) {
+        throw new Error('Upload failed');
+      }
+
+      const uploadData = await uploadRes.json();
+      const imageUrl = uploadData.url || uploadData.file?.url;
+
+      if (!imageUrl) {
+        throw new Error('No URL returned from upload');
+      }
+
+      // Step 2: Update settings with the new profile image URL
+      const settingsRes = await fetch('/api/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileImage: imageUrl }),
+      });
+
+      if (!settingsRes.ok) {
+        throw new Error('Failed to update settings');
+      }
+
+      // Step 3: Update local state
+      setProfileImage(imageUrl);
+      setUploadSuccess(true);
+
+      // Clear success state after a brief moment
+      setTimeout(() => setUploadSuccess(false), 2000);
+    } catch {
+      // Silently handle upload errors
+    } finally {
+      setIsUploading(false);
+    }
   }, []);
 
   return (
@@ -96,9 +174,10 @@ export default function About() {
             {/* Profile image */}
             <div className="relative group">
               <motion.div
-                className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-full overflow-hidden border-4 border-[#FF7A00] shadow-xl shadow-[#FF7A00]/20"
+                className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-full overflow-hidden border-[6px] border-[#FF7A00] shadow-xl shadow-[#FF7A00]/25 cursor-pointer"
                 whileHover={{ scale: 1.03 }}
                 transition={{ duration: 0.3 }}
+                onClick={handleImageClick}
               >
                 {profileImage ? (
                   <img
@@ -115,16 +194,65 @@ export default function About() {
                   </div>
                 )}
 
-                {/* Hover overlay for changing image hint */}
-                {profileImage && (
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                    <Camera className="h-8 w-8 text-white/80" />
-                  </div>
-                )}
+                {/* Hover overlay for upload hint */}
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2">
+                  <AnimatePresence mode="wait">
+                    {isUploading ? (
+                      <motion.div
+                        key="uploading"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        className="flex flex-col items-center gap-2"
+                      >
+                        <Loader2 className="h-8 w-8 text-white animate-spin" />
+                        <span className="text-sm text-white/90 font-medium">Uploading...</span>
+                      </motion.div>
+                    ) : uploadSuccess ? (
+                      <motion.div
+                        key="success"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        className="flex flex-col items-center gap-2"
+                      >
+                        <div className="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center">
+                          <Check className="h-6 w-6 text-white" />
+                        </div>
+                        <span className="text-sm text-white/90 font-medium">Updated!</span>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="upload"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        className="flex flex-col items-center gap-2"
+                      >
+                        <div className="h-12 w-12 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                          <Upload className="h-6 w-6 text-white" />
+                        </div>
+                        <span className="text-sm text-white/90 font-medium">Click to upload</span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </motion.div>
 
-              {/* Decorative ring behind */}
-              <div className="absolute -inset-3 rounded-full border-2 border-dashed border-[#FF7A00]/25 -z-10" />
+              {/* Hidden file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+                aria-label="Upload profile image"
+              />
+
+              {/* Decorative ring behind - more prominent */}
+              <div className="absolute -inset-4 rounded-full border-[3px] border-dashed border-[#FF7A00]/35 -z-10" />
+              {/* Second decorative ring for extra visual depth */}
+              <div className="absolute -inset-8 rounded-full border-2 border-dashed border-[#FF7A00]/15 -z-20" />
 
               {/* Floating badge */}
               <motion.div
