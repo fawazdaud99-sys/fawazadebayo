@@ -9,6 +9,41 @@ import { toast } from 'sonner';
 const fullName = 'Dauda Fawaz Adebayo';
 const titles = ['IT Student', 'UI/UX Designer', 'Software Developer'];
 
+// Wave line configuration — each line spans the full hero width with a flowing sine-wave stroke
+// wavelength must divide evenly into 1200 for seamless tiling (viewBox width 2400 = 2×1200)
+const waveLines = [
+  { yPercent: 10, amplitude: 20, wavelength: 400, stroke: '#FF7A00', opacity: 0.20, strokeWidth: 1.5, duration: 35, reverse: false },
+  { yPercent: 22, amplitude: 15, wavelength: 300, stroke: '#FFFFFF', opacity: 0.08, strokeWidth: 1, duration: 28, reverse: true },
+  { yPercent: 38, amplitude: 25, wavelength: 600, stroke: '#FF7A00', opacity: 0.15, strokeWidth: 1.5, duration: 42, reverse: false },
+  { yPercent: 52, amplitude: 18, wavelength: 240, stroke: '#FFFFFF', opacity: 0.06, strokeWidth: 1, duration: 32, reverse: true },
+  { yPercent: 68, amplitude: 12, wavelength: 200, stroke: '#FF7A00', opacity: 0.25, strokeWidth: 2, duration: 45, reverse: false },
+  { yPercent: 82, amplitude: 22, wavelength: 400, stroke: '#FFFFFF', opacity: 0.10, strokeWidth: 1, duration: 38, reverse: true },
+];
+
+/**
+ * Generates an SVG path string for a sine-wave line.
+ * Uses cubic bezier curves to approximate a smooth sine wave.
+ * The path repeats seamlessly every (width/2) units.
+ */
+function generateWavePath(totalWidth: number, centerY: number, amplitude: number, wavelength: number): string {
+  const halfWave = wavelength / 2;
+  const segments: string[] = [`M0,${centerY}`];
+  let x = 0;
+  let up = true;
+
+  while (x < totalWidth) {
+    const nextX = x + halfWave;
+    const cp1x = x + halfWave * 0.333;
+    const cp2x = x + halfWave * 0.667;
+    const cpY = up ? centerY - amplitude : centerY + amplitude;
+    segments.push(`C${cp1x},${cpY} ${cp2x},${cpY} ${nextX},${centerY}`);
+    x = nextX;
+    up = !up;
+  }
+
+  return segments.join(' ');
+}
+
 // Floating shapes configuration — uses string percentage values for consistent SSR/client rendering
 const floatingShapes = [
   { size: 60, x: '10%', y: '20%', delay: 0, duration: 8, shape: 'circle' },
@@ -242,70 +277,35 @@ export default function Hero() {
         />
       </div>
 
-      {/* Animated wave background — 4 layered SVG waves at the bottom */}
-      <div className="absolute bottom-0 left-0 w-full h-[35vh] min-h-[200px] pointer-events-none overflow-hidden">
-        {/* Wave layer 1 — back, slowest (25s), subtle deep purple */}
-        <div className="wave-layer-1 absolute bottom-0 left-0 w-[200%] h-full">
-          <svg
-            viewBox="0 0 2880 320"
-            preserveAspectRatio="none"
-            className="w-full h-full"
-            xmlns="http://www.w3.org/2000/svg"
+      {/* Animated wave lines — flowing sine-wave strokes across the entire hero background */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        {waveLines.map((line, i) => (
+          <div
+            key={i}
+            className="wave-line absolute left-0 w-[200%]"
+            style={{
+              top: `calc(${line.yPercent}% - 60px)`,
+              height: '120px',
+              animation: `waveLineFlow ${line.duration}s linear infinite${line.reverse ? ' reverse' : ''}`,
+            }}
           >
-            <path
-              d="M0,220 C120,160 240,160 360,220 C480,280 600,280 720,220 C840,160 960,160 1080,220 C1200,280 1320,280 1440,220 C1560,160 1680,160 1800,220 C1920,280 2040,280 2160,220 C2280,160 2400,160 2520,220 C2640,280 2760,280 2880,220 L2880,320 L0,320 Z"
-              fill="rgba(26,10,46,0.3)"
-            />
-          </svg>
-        </div>
-
-        {/* Wave layer 2 — mid-back (20s), deep blue-teal tint */}
-        <div className="wave-layer-2 absolute bottom-0 left-0 w-[200%] h-full">
-          <svg
-            viewBox="0 0 2880 320"
-            preserveAspectRatio="none"
-            className="w-full h-full"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M0,250 C180,190 360,190 540,250 C720,310 900,310 1080,250 C1260,190 1440,190 1620,250 C1800,310 1980,310 2160,250 C2340,190 2520,190 2700,250 C2880,310 2880,310 2880,250 L2880,320 L0,320 Z"
-              fill="rgba(10,21,32,0.4)"
-            />
-          </svg>
-        </div>
-
-        {/* Wave layer 3 — mid-front (18s reverse), subtle orange tint */}
-        <div className="wave-layer-3 absolute bottom-0 left-0 w-[200%] h-full">
-          <svg
-            viewBox="0 0 2880 320"
-            preserveAspectRatio="none"
-            className="w-full h-full"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M0,270 C160,230 320,230 480,270 C640,310 800,310 960,270 C1120,230 1280,230 1440,270 C1600,310 1760,310 1920,270 C2080,230 2240,230 2400,270 C2560,310 2720,310 2880,270 L2880,320 L0,320 Z"
-              fill="rgba(255,122,0,0.07)"
-            />
-          </svg>
-        </div>
-
-        {/* Wave layer 4 — front, fastest (15s), orange accent */}
-        <div className="wave-layer-4 absolute bottom-0 left-0 w-[200%] h-full">
-          <svg
-            viewBox="0 0 2880 320"
-            preserveAspectRatio="none"
-            className="w-full h-full"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M0,285 C90,255 180,255 270,285 C360,315 450,315 540,285 C630,255 720,255 810,285 C900,315 990,315 1080,285 C1170,255 1260,255 1350,285 C1440,315 1530,315 1620,285 C1710,255 1800,255 1890,285 C1980,315 2070,315 2160,285 C2250,255 2340,255 2430,285 C2520,315 2610,315 2700,285 C2790,255 2880,255 2880,285 L2880,320 L0,320 Z"
-              fill="rgba(255,122,0,0.12)"
-            />
-          </svg>
-        </div>
-
-        {/* Fade overlay at top of wave section for smooth blend */}
-        <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-transparent to-transparent" />
+            <svg
+              viewBox="0 0 2400 120"
+              preserveAspectRatio="none"
+              className="w-full h-full"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d={generateWavePath(2400, 60, line.amplitude, line.wavelength)}
+                stroke={line.stroke}
+                strokeWidth={line.strokeWidth}
+                fill="none"
+                opacity={line.opacity}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          </div>
+        ))}
       </div>
 
       {/* Main content */}

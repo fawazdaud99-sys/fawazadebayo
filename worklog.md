@@ -259,3 +259,87 @@ Stage Summary:
 - Explicit "Logout" button added in sidebar (both expanded and collapsed states)
 - Close button relabeled as "Back to Website" for clarity
 - Session loading state handled to prevent flashing login modal
+
+---
+Task ID: 1
+Agent: Subagent
+Task: Replace Adobe Photoshop and Illustrator icons with accurate real logos in Skills.tsx
+
+Work Log:
+- Replaced PhotoshopIcon custom path-based SVG with clean "Ps" text-based SVG on #001E36 background with #31A8FF text
+- Replaced IllustratorIcon custom path-based SVG with clean "Ai" text-based SVG on #330000 background with #FF9A00 text
+- Both icons use rounded square shape (rx="8"), centered bold text, and proper Adobe font styling (Segoe UI / Helvetica Neue / Arial / sans-serif, fontWeight 700, fontSize 22)
+- className prop preserved on root SVG element
+- viewBox="0 0 48 48" maintained for h-8 w-8 sizing compatibility
+- Lint passes clean with zero errors
+
+Stage Summary:
+- Photoshop icon now shows "Ps" in light blue on dark navy background, matching official Adobe Photoshop icon aesthetic
+- Illustrator icon now shows "Ai" in orange on dark maroon background, matching official Adobe Illustrator icon aesthetic
+- Both icons render sharply at small sizes using SVG text elements
+- No other code in Skills.tsx was modified
+
+---
+Task ID: 2
+Agent: Design Gallery Fix Agent
+Task: Fix Design Gallery to show full design images without cropping + allow viewing all parts
+
+Work Log:
+- Removed `masonryHeights` array and fixed-height card constraints
+- Changed DesignCard from fixed-height overlay design to auto-height card with visible info section
+- Changed image from `object-cover` (cropping) to `object-contain` (full image visible)
+- Added image count badge when design has multiple images
+- Replaced hover overlay (which hid info) with always-visible info section below image + subtle hover zoom on image
+- Changed gallery grid from CSS columns masonry (`columns-1 sm:columns-2 lg:columns-3`) to responsive grid (`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`)
+- Redesigned DesignDialog with full image carousel:
+  - Main image uses `object-contain` with `max-h-[70vh]` so no cropping occurs
+  - Added Previous/Next arrow buttons for image navigation
+  - Added keyboard navigation (ArrowLeft/ArrowRight) for image browsing
+  - Added thumbnail strip at bottom — click any thumbnail to jump to that image
+  - Active thumbnail has orange border with scale effect
+  - Image counter badge shows "1 / N" position
+  - Removed `aspect-video` and `aspect-square` constraints that forced cropping
+- Fixed lint error: replaced useEffect setState pattern with key-based remounting (`key={selectedDesign?.id}`) to reset image index
+- Updated loading skeleton from fixed-height to aspect-ratio based
+- All lint passes clean with zero errors
+
+Stage Summary:
+- Gallery cards now show full design images without any cropping (object-contain)
+- Card height adapts to image natural aspect ratio
+- Detail dialog shows full images with object-contain and max-height constraint
+- Image carousel with prev/next arrows, keyboard navigation, and clickable thumbnails
+- All parts of every design are now viewable without cropping
+
+---
+Task ID: 3
+Agent: Wave Lines Agent
+Task: Replace bottom wave shapes with full-screen flowing wave LINES across the entire Hero background
+
+Work Log:
+- Removed old bottom wave section (4 filled SVG wave shapes) from Hero.tsx
+- Removed old CSS classes (.wave-layer-1 through .wave-layer-4) and @keyframes wave from globals.css
+- Added new @keyframes waveLineFlow animation (translateX 0 → -50%) in globals.css
+- Added .wave-line base class with will-change: transform and prefers-reduced-motion support
+- Created 6 wave line configurations spanning the full hero height:
+  - Line 1: y=10%, orange #FF7A00 @ 0.20, wavelength 400, 35s forward
+  - Line 2: y=22%, white @ 0.08, wavelength 300, 28s reverse
+  - Line 3: y=38%, orange #FF7A00 @ 0.15, wavelength 600, 42s forward
+  - Line 4: y=52%, white @ 0.06, wavelength 240, 32s reverse
+  - Line 5: y=68%, orange #FF7A00 @ 0.25, wavelength 200, 45s forward
+  - Line 6: y=82%, white @ 0.10, wavelength 400, 38s reverse
+- Created generateWavePath() function using cubic bezier curves for smooth sine-wave approximation
+- Each wave line uses SVG path with stroke only (no fill), vectorEffect="non-scaling-stroke" for consistent stroke width
+- Lines positioned with absolute inset-0 container, each at specific yPercent with 120px height
+- w-[200%] width with translateX animation for seamless horizontal looping
+- Alternate lines flow in opposite directions (reverse) for parallax effect
+- All wavelengths divide evenly into 1200 (half of 2400 viewBox width) for seamless tiling
+- Wave lines container at z-0, behind main content (z-10) and scroll indicator (z-10)
+- Preserved all other Hero elements: particles, floating shapes, glassmorphism, gradient-bg, main content, scroll indicator
+- Lint passes clean with zero errors
+
+Stage Summary:
+- Replaced 4 filled bottom wave shapes with 6 flowing wave LINE strokes across the entire hero background
+- Lines are thin (1-2px), semi-transparent, alternating orange and white, creating subtle animated background
+- Different speeds (28-45s) and directions create parallax depth effect
+- Accessible: respects prefers-reduced-motion
+- All existing Hero functionality preserved

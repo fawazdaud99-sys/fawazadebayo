@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
-import { Search, Palette, Star, X, Eye, Tag } from 'lucide-react';
+import { Search, Palette, Star, X, Eye, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -72,16 +72,13 @@ const cardVariants = {
 };
 
 // ─── Loading Skeleton ─────────────────────────────────────────────
-function DesignSkeleton({ height }: { height: string }) {
+function DesignSkeleton() {
   return (
     <div className="glass-card rounded-2xl overflow-hidden">
-      <Skeleton className="w-full rounded-none" style={{ height }} />
+      <Skeleton className="w-full aspect-[4/3] rounded-none" />
     </div>
   );
 }
-
-// ─── Masonry heights for visual variety ───────────────────────────
-const masonryHeights = ['280px', '340px', '240px', '360px', '300px', '260px'];
 
 // ─── Design Card ──────────────────────────────────────────────────
 function DesignCard({
@@ -100,7 +97,6 @@ function DesignCard({
   const images: string[] = design.images ? JSON.parse(design.images) : [];
   const gradient = categoryGradients[design.category] || categoryGradients['ui-ux'];
   const label = categoryLabels[design.category] || design.category;
-  const height = masonryHeights[index % masonryHeights.length];
 
   const coverImage = images.length > 0 ? images[0] : null;
 
@@ -114,73 +110,91 @@ function DesignCard({
       layout
     >
       <motion.div
-        className="glass-card rounded-2xl overflow-hidden group cursor-pointer relative"
-        style={{ height }}
+        className="glass-card rounded-2xl overflow-hidden group cursor-pointer relative flex flex-col"
         whileHover={{ y: -4, boxShadow: '0 16px 40px rgba(0,0,0,0.12)' }}
         transition={{ duration: 0.3 }}
         onClick={onClick}
       >
-        {/* Image / Gradient */}
-        <div className="absolute inset-0 overflow-hidden">
+        {/* Image container — auto height, no cropping */}
+        <div className="relative w-full overflow-hidden bg-muted/50">
           {coverImage ? (
             <img
               src={coverImage}
               alt={design.title}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+              className="w-full h-auto object-contain transition-transform duration-700 group-hover:scale-[1.03]"
+              loading="lazy"
             />
           ) : (
             <div
-              className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center transition-transform duration-700 group-hover:scale-110`}
+              className={`w-full aspect-[4/3] bg-gradient-to-br ${gradient} flex items-center justify-center transition-transform duration-700 group-hover:scale-110`}
             >
               <Palette className="h-12 w-12 text-white/40" />
             </div>
           )}
-        </div>
 
-        {/* Featured badge */}
-        {design.featured && (
-          <div className="absolute top-3 left-3 z-20">
-            <Badge className="bg-[#FF7A00] text-white border-none text-xs font-medium gap-1 shadow-md">
-              <Star className="h-3 w-3 fill-current" />
-              Featured
+          {/* Featured badge */}
+          {design.featured && (
+            <div className="absolute top-3 left-3 z-20">
+              <Badge className="bg-[#FF7A00] text-white border-none text-xs font-medium gap-1 shadow-md">
+                <Star className="h-3 w-3 fill-current" />
+                Featured
+              </Badge>
+            </div>
+          )}
+
+          {/* Category badge */}
+          <div className="absolute top-3 right-3 z-20">
+            <Badge className="bg-black/50 text-white border-none text-xs font-medium backdrop-blur-sm">
+              {label}
             </Badge>
           </div>
-        )}
 
-        {/* Category badge */}
-        <div className="absolute top-3 right-3 z-20">
-          <Badge className="bg-black/50 text-white border-none text-xs font-medium backdrop-blur-sm">
-            {label}
-          </Badge>
+          {/* Image count badge */}
+          {images.length > 1 && (
+            <div className="absolute bottom-3 right-3 z-20">
+              <Badge className="bg-black/50 text-white border-none text-xs font-medium backdrop-blur-sm gap-1">
+                <Eye className="h-3 w-3" />
+                {images.length} images
+              </Badge>
+            </div>
+          )}
+
+          {/* Hover overlay */}
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+            <div className="bg-[#FF7A00] text-white rounded-full p-3 shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
+              <Eye className="h-5 w-5" />
+            </div>
+          </div>
         </div>
 
-        {/* Hover overlay - only covers bottom portion */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent h-3/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-5 z-10">
-          <h3 className="text-white font-bold text-base sm:text-lg mb-2 line-clamp-2 drop-shadow-lg">
+        {/* Card info — always visible below image */}
+        <div className="p-4 space-y-2">
+          <h3 className="font-bold text-sm sm:text-base text-foreground line-clamp-2">
             {design.title}
           </h3>
 
           {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
+            <div className="flex flex-wrap gap-1">
               {tags.slice(0, 3).map((tag) => (
                 <Badge
                   key={tag}
-                  className="bg-white/20 text-white border-none text-xs backdrop-blur-sm"
+                  variant="secondary"
+                  className="text-xs px-2 py-0.5 bg-[#FF7A00]/10 text-[#FF7A00] border-[#FF7A00]/20"
                 >
                   <Tag className="h-2.5 w-2.5 mr-1" />
                   {tag}
                 </Badge>
               ))}
+              {tags.length > 3 && (
+                <Badge
+                  variant="secondary"
+                  className="text-xs px-2 py-0.5 bg-muted text-muted-foreground"
+                >
+                  +{tags.length - 3}
+                </Badge>
+              )}
             </div>
           )}
-
-          <Button
-            size="sm"
-            className="bg-[#FF7A00] hover:bg-[#FF7A00]/90 text-white gap-1.5 w-fit text-xs"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            View Design
-          </Button>
         </div>
       </motion.div>
     </motion.div>
@@ -197,6 +211,31 @@ function DesignDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const goToPrev = useCallback(() => {
+    if (!design) return;
+    const images: string[] = design.images ? JSON.parse(design.images) : [];
+    setCurrentImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+  }, [design]);
+
+  const goToNext = useCallback(() => {
+    if (!design) return;
+    const images: string[] = design.images ? JSON.parse(design.images) : [];
+    setCurrentImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+  }, [design]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') goToPrev();
+      if (e.key === 'ArrowRight') goToNext();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, goToPrev, goToNext]);
+
   if (!design) return null;
 
   const tags: string[] = design.tags ? JSON.parse(design.tags) : [];
@@ -204,32 +243,17 @@ function DesignDialog({
   const gradient = categoryGradients[design.category] || categoryGradients['ui-ux'];
   const label = categoryLabels[design.category] || design.category;
 
+  const hasMultipleImages = images.length > 1;
+
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[95vh] overflow-y-auto">
         <DialogTitle className="text-xl font-bold text-foreground">
           {design.title}
         </DialogTitle>
         <DialogDescription className="text-muted-foreground text-sm">
           {design.description || 'No description available.'}
         </DialogDescription>
-
-        {/* Fullscreen image */}
-        <div className="rounded-xl overflow-hidden mt-2 aspect-video">
-          {images.length > 0 ? (
-            <img
-              src={images[0]}
-              alt={design.title}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div
-              className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center`}
-            >
-              <Palette className="h-20 w-20 text-white/30" />
-            </div>
-          )}
-        </div>
 
         {/* Category + Featured */}
         <div className="flex items-center gap-2 flex-wrap">
@@ -242,11 +266,82 @@ function DesignDialog({
               Featured
             </Badge>
           )}
+          {hasMultipleImages && (
+            <Badge variant="secondary" className="text-xs">
+              {currentImageIndex + 1} / {images.length}
+            </Badge>
+          )}
         </div>
+
+        {/* Main image viewer with navigation */}
+        <div className="relative rounded-xl overflow-hidden bg-muted/50 mt-2">
+          {images.length > 0 ? (
+            <>
+              {/* Main image — object-contain, no cropping */}
+              <div className="flex items-center justify-center min-h-[200px] max-h-[70vh]">
+                <img
+                  src={images[currentImageIndex]}
+                  alt={`${design.title} - Image ${currentImageIndex + 1}`}
+                  className="w-full h-full max-h-[70vh] object-contain"
+                />
+              </div>
+
+              {/* Prev / Next navigation arrows */}
+              {hasMultipleImages && (
+                <>
+                  <button
+                    onClick={goToPrev}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 backdrop-blur-sm transition-colors z-10"
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={goToNext}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 backdrop-blur-sm transition-colors z-10"
+                    aria-label="Next image"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <div
+              className={`w-full aspect-video bg-gradient-to-br ${gradient} flex items-center justify-center`}
+            >
+              <Palette className="h-20 w-20 text-white/30" />
+            </div>
+          )}
+        </div>
+
+        {/* Thumbnail strip for navigation */}
+        {hasMultipleImages && (
+          <div className="flex gap-2 overflow-x-auto py-2 scrollbar-thin">
+            {images.map((img, idx) => (
+              <button
+                key={idx}
+                onClick={() => setCurrentImageIndex(idx)}
+                className={`shrink-0 rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                  idx === currentImageIndex
+                    ? 'border-[#FF7A00] shadow-md shadow-[#FF7A00]/25 scale-105'
+                    : 'border-transparent opacity-60 hover:opacity-100 hover:border-muted-foreground/30'
+                }`}
+                aria-label={`View image ${idx + 1}`}
+              >
+                <img
+                  src={img}
+                  alt={`${design.title} thumbnail ${idx + 1}`}
+                  className="w-16 h-16 sm:w-20 sm:h-20 object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Tags */}
         {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 mt-1">
             {tags.map((tag) => (
               <Badge
                 key={tag}
@@ -256,21 +351,6 @@ function DesignDialog({
                 <Tag className="h-3 w-3 mr-1" />
                 {tag}
               </Badge>
-            ))}
-          </div>
-        )}
-
-        {/* Additional images gallery */}
-        {images.length > 1 && (
-          <div className="grid grid-cols-3 gap-2 mt-2">
-            {images.slice(1).map((img, idx) => (
-              <div key={idx} className="aspect-square rounded-lg overflow-hidden">
-                <img
-                  src={img}
-                  alt={`${design.title} ${idx + 2}`}
-                  className="w-full h-full object-cover hover:scale-105 transition-transform"
-                />
-              </div>
             ))}
           </div>
         )}
@@ -399,12 +479,9 @@ export default function DesignGallery() {
 
         {/* Loading State */}
         {loading && (
-          <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <DesignSkeleton
-                key={i}
-                height={masonryHeights[i % masonryHeights.length]}
-              />
+              <DesignSkeleton key={i} />
             ))}
           </div>
         )}
@@ -428,12 +505,12 @@ export default function DesignGallery() {
           </motion.div>
         )}
 
-        {/* Masonry Grid */}
+        {/* Responsive Grid — auto-height cards */}
         {!loading && filteredDesigns.length > 0 && (
           <AnimatePresence mode="wait">
             <motion.div
               key={`${activeFilter}-${searchQuery}`}
-              className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
               variants={containerVariants}
               initial="hidden"
               animate="visible"
@@ -452,8 +529,9 @@ export default function DesignGallery() {
         )}
       </div>
 
-      {/* Fullscreen Dialog */}
+      {/* Fullscreen Dialog — key remounts on design change, resetting image index */}
       <DesignDialog
+        key={selectedDesign?.id}
         design={selectedDesign}
         open={dialogOpen}
         onClose={closeDialog}
