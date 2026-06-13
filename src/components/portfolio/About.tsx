@@ -24,7 +24,7 @@ const quickInfo = [
 const education = [
   {
     degree: 'Bachelor of Science in Information Technology',
-    institution: 'University of Technology',
+    institution: 'University of Abidjan',
     period: 'In Progress',
   },
 ];
