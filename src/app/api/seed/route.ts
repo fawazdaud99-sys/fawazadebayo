@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
@@ -132,9 +133,9 @@ export async function POST() {
       },
     ];
 
-    for (const project of sampleProjects) {
-      await db.project.create({ data: project });
-    }
+    await db.project.createMany({
+      data: sampleProjects,
+    });
 
     // Create sample designs across all categories
     const sampleDesigns = [
@@ -230,9 +231,9 @@ export async function POST() {
       },
     ];
 
-    for (const design of sampleDesigns) {
-      await db.design.create({ data: design });
-    }
+    await db.design.createMany({
+      data: sampleDesigns,
+    });
 
     return NextResponse.json({
       message: "Database seeded successfully",
